@@ -7,6 +7,7 @@ import { StatTable, EditableFrameGrid, MiniGrid, StatStrip, ParseWarningBanner }
 import { loadUploadPrefs, saveUploadPrefs } from '../lib/uploadPrefs'
 import OilToggle from './OilToggle'
 import { applyOilFilter, oilLabel } from '../lib/oilType'
+import { fetchAllRows, fetchByIds } from '../lib/fetchAll'
 
 // ── Shared modal shell ───────────────────────────────────────────────────────
 
@@ -959,11 +960,11 @@ export default function MyGames({ session, oilFilter = 'all', refreshKey = 0, on
   // ── Fetch helpers ────────────────────────────────────────────────────────────
 
   async function fetchAllMeta() {
-    const { data } = await applyOilFilter(supabase
+    const { data } = await fetchAllRows(() => applyOilFilter(supabase
       .from('games')
       .select('id, total_score, played_at, is_vs, vs_match_id, frames, oil_type')
       .eq('user_id', session.user.id), oilFilter)
-      .order('played_at', { ascending: false })
+      .order('played_at', { ascending: false }))
     return data ?? []
   }
 
@@ -982,11 +983,13 @@ export default function MyGames({ session, oilFilter = 'all', refreshKey = 0, on
 
   async function fetchFilteredGames(filter) {
     const now = new Date()
-    let query = applyOilFilter(supabase.from('games').select('*').eq('user_id', session.user.id), oilFilter).order('played_at', { ascending: false })
-    if (filter === 'year') query = query.gte('played_at', new Date(now.getFullYear(), 0, 1).toISOString())
-    else if (filter === '3mo') query = query.gte('played_at', new Date(now - 90 * 86400000).toISOString())
-    else if (filter === '30d') query = query.gte('played_at', new Date(now - 30 * 86400000).toISOString())
-    const { data } = await query
+    const { data } = await fetchAllRows(() => {
+      let query = applyOilFilter(supabase.from('games').select('*').eq('user_id', session.user.id), oilFilter).order('played_at', { ascending: false })
+      if (filter === 'year') query = query.gte('played_at', new Date(now.getFullYear(), 0, 1).toISOString())
+      else if (filter === '3mo') query = query.gte('played_at', new Date(now - 90 * 86400000).toISOString())
+      else if (filter === '30d') query = query.gte('played_at', new Date(now - 30 * 86400000).toISOString())
+      return query
+    })
     return data ?? []
   }
 
@@ -995,10 +998,7 @@ export default function MyGames({ session, oilFilter = 'all', refreshKey = 0, on
     if (!vsGames.length) return
 
     const vsMatchIds = [...new Set(vsGames.map(g => g.vs_match_id))]
-    const { data: vsData } = await supabase
-      .from('vs_matches')
-      .select('id, submitter_id, opponent_id, submitter_game_id, opponent_game_id')
-      .in('id', vsMatchIds)
+    const { data: vsData } = await fetchByIds('vs_matches', 'id, submitter_id, opponent_id, submitter_game_id, opponent_game_id', vsMatchIds)
     if (!vsData?.length) return
 
     const newMatchMap = {}
@@ -1015,10 +1015,10 @@ export default function MyGames({ session, oilFilter = 'all', refreshKey = 0, on
 
     const [profilesRes, oppGamesRes] = await Promise.all([
       opponentIds.length > 0
-        ? supabase.from('profiles').select('id, display_name, email').in('id', opponentIds)
+        ? fetchByIds('profiles', 'id, display_name, email', opponentIds)
         : Promise.resolve({ data: [] }),
       opponentGameIds.length > 0
-        ? supabase.from('games').select('id, user_id, total_score').in('id', opponentGameIds)
+        ? fetchByIds('games', 'id, user_id, total_score', opponentGameIds)
         : Promise.resolve({ data: [] }),
     ])
 

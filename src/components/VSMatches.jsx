@@ -286,7 +286,7 @@ function OpponentCard({ stats, onFilter, isActive, statView, onStatViewChange })
 }
 
 export default function VSMatches({ session, oilFilter }) {
-  const { matches, loading } = useVsMatches(session)
+  const { matches, loading, error } = useVsMatches(session)
   const [timeFilter, setTimeFilter] = useState('all')
   const [opponentFilter, setOpponentFilter] = useState(null)
   const [cardStatView, setCardStatView] = useState({})
@@ -329,6 +329,10 @@ export default function VSMatches({ session, oilFilter }) {
 
   if (loading) {
     return <div className="flex justify-center py-16 text-sm" style={{ color: 'var(--sub)' }}>Loading VS history…</div>
+  }
+
+  if (error) {
+    return <div className="flex justify-center py-16 text-sm" style={{ color: 'var(--sub)' }}>Couldn’t load VS history. Refresh to try again.</div>
   }
 
   return (

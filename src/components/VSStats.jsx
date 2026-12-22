@@ -156,7 +156,7 @@ function AvgScoreCompare({ myAvg, oppAvg, oppName }) {
 
 export default function VSStats({ session, oilFilter, theme, bucketSize: bucketSizeProp }) {
   const bucketSize = normalizeBucketSize(bucketSizeProp)
-  const { matches, loading } = useVsMatches(session)
+  const { matches, loading, error } = useVsMatches(session)
   const [timeFilter, setTimeFilter] = useState('all')
   const [opponentFilter, setOpponentFilter] = useState(null)
   const isDesktop = useIsDesktop()
@@ -350,15 +350,19 @@ export default function VSStats({ session, oilFilter, theme, bucketSize: bucketS
         <div className="flex justify-center py-16 text-sm" style={{ color: 'var(--sub)' }}>Loading VS stats…</div>
       )}
 
-      {!loading && !hasMatches && (
+      {!loading && error && (
+        <div className="flex justify-center py-16 text-sm" style={{ color: 'var(--sub)' }}>Couldn’t load VS stats. Refresh to try again.</div>
+      )}
+
+      {!loading && !error && !hasMatches && (
         <EmptyState message="No VS matches yet" sub="Submit a VS match from My Games to see breakdowns here" />
       )}
 
-      {!loading && hasMatches && filtered.length === 0 && (
+      {!loading && !error && hasMatches && filtered.length === 0 && (
         <EmptyState message={`No ${oilFilter && oilFilter !== 'all' ? `${oilLabel(oilFilter)} ` : ''}matches in this range`} />
       )}
 
-      {!loading && hasMatches && filtered.length > 0 && (
+      {!loading && !error && hasMatches && filtered.length > 0 && (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2" style={{ marginTop: 4 }}>
 
           {/* Desktop — summary ribbon + opponent leaderboard + focused-opponent section */}

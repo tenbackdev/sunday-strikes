@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../lib/supabase'
 import { computeStats, computeLeaveMetrics, countRacks } from '../lib/parseGame'
 import { applyOilFilter, oilLabel } from '../lib/oilType'
+import { fetchAllRows } from '../lib/fetchAll'
 import { AMBER, getScoreBuckets, bucketAxisProps, normalizeBucketSize, MIN_TREND_SAMPLE, getChartColors, toLocalDateStr } from '../lib/chartFormat'
 import { LegendDot, ChartCard, Ribbon } from '../lib/chartUtils'
 import { useIsDesktop } from '../lib/useMediaQuery'
@@ -273,11 +274,13 @@ export default function Stats({ session, oilFilter, theme, bucketSize: bucketSiz
     async function load() {
       setIsLoading(true)
       const now = new Date()
-      let q = applyOilFilter(supabase.from('games').select('*').eq('user_id', session.user.id), oilFilter).order('played_at', { ascending: false })
-      if (timeFilter === 'year') q = q.gte('played_at', new Date(now.getFullYear(), 0, 1).toISOString())
-      else if (timeFilter === '3mo') q = q.gte('played_at', new Date(now - 90 * 86400000).toISOString())
-      else if (timeFilter === '30d') q = q.gte('played_at', new Date(now - 30 * 86400000).toISOString())
-      const { data } = await q
+      const { data } = await fetchAllRows(() => {
+        let q = applyOilFilter(supabase.from('games').select('*').eq('user_id', session.user.id), oilFilter).order('played_at', { ascending: false })
+        if (timeFilter === 'year') q = q.gte('played_at', new Date(now.getFullYear(), 0, 1).toISOString())
+        else if (timeFilter === '3mo') q = q.gte('played_at', new Date(now - 90 * 86400000).toISOString())
+        else if (timeFilter === '30d') q = q.gte('played_at', new Date(now - 30 * 86400000).toISOString())
+        return q
+      })
       if (!cancelled) {
         setGames(data ?? [])
         setIsLoading(false)

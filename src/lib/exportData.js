@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { computeScores } from './parseGame'
+import { fetchAllRows } from './fetchAll'
 
 function toLocalDateTimeStr(isoStr) {
   const d = new Date(isoStr)
@@ -9,11 +10,11 @@ function toLocalDateTimeStr(isoStr) {
 }
 
 export async function fetchExportableGames(session) {
-  const { data, error } = await supabase
+  const { data, error } = await fetchAllRows(() => supabase
     .from('games')
     .select('id, played_at, player_label, total_score, oil_type, frames, ai_frames, is_vs, vs_match_id')
     .eq('user_id', session.user.id)
-    .order('played_at')
+    .order('played_at'))
   if (error) throw error
 
   return (data ?? []).map(game => ({
