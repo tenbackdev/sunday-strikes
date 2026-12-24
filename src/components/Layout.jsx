@@ -9,8 +9,9 @@ import Admin from './Admin'
 import VSSubmitModal from './VSSubmitModal'
 import UserMenu from './UserMenu'
 import SettingsModal from './SettingsModal'
-import OilToggle from './OilToggle'
-import { OIL_FILTERS, loadOilFilter, saveOilFilter } from '../lib/oilType'
+import HeaderFilters from './HeaderFilters'
+import { loadOilFilter, saveOilFilter } from '../lib/oilType'
+import { loadVsOpponents, opponentName } from '../lib/opponentFilter'
 
 const NAV_ITEMS = [
   {
@@ -170,11 +171,21 @@ export default function Layout({ session }) {
   const [theme, setTheme] = useState(() => localStorage.getItem('ss-theme') || 'classic')
   const [cardPreview, setCardPreview] = useState(() => localStorage.getItem('ss_card_preview') ?? 'frames')
   const [oilFilter, setOilFilter] = useState(loadOilFilter)
+  // Session-only on purpose: a remembered opponent would silently narrow every page next visit.
+  const [opponentFilter, setOpponentFilter] = useState(null)
+  const [opponents, setOpponents] = useState([])
 
   function changeOilFilter(value) {
     setOilFilter(value)
     saveOilFilter(value)
   }
+
+  // Opponents for the header filter; reloads after an upload in case it was a new VS match
+  useEffect(() => {
+    let cancelled = false
+    loadVsOpponents(session.user.id).then(list => { if (!cancelled) setOpponents(list) })
+    return () => { cancelled = true }
+  }, [session.user.id, refreshKey])
 
   // Apply theme class to <html>
   useEffect(() => {
@@ -265,6 +276,9 @@ export default function Layout({ session }) {
   }
 
   const currentLabel = NAV_ITEMS.find(i => i.id === activePage)?.label ?? 'Sunday Strikes'
+  const showFilters = activePage !== 'find-friends' && activePage !== 'admin'
+  const activeOpponent = opponents.find(o => o.profile.id === opponentFilter)?.profile ?? null
+  const activeOpponentName = activeOpponent ? opponentName(activeOpponent) : null
 
   return (
     <div className="min-h-screen" style={{ background: 'var(--bg)' }}>
@@ -368,11 +382,18 @@ export default function Layout({ session }) {
         </button>
 
         {/* Page title — mobile center */}
-        <div className="flex items-center gap-2 md:hidden">
-          <span className="font-display text-lg tracking-wide" style={{ color: 'var(--text)' }}>{currentLabel}</span>
-          {activePage === 'vs-matches' && vsUnreadCount > 0 && (
-            <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold text-white" style={{ background: 'var(--loss)' }}>
-              {vsUnreadCount}
+        <div className="flex min-w-0 flex-col items-center md:hidden">
+          <div className="flex items-center gap-2">
+            <span className="font-display text-lg leading-tight tracking-wide" style={{ color: 'var(--text)' }}>{currentLabel}</span>
+            {activePage === 'vs-matches' && vsUnreadCount > 0 && (
+              <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold text-white" style={{ background: 'var(--loss)' }}>
+                {vsUnreadCount}
+              </span>
+            )}
+          </div>
+          {showFilters && activeOpponentName && (
+            <span className="max-w-[120px] truncate text-[10px] font-semibold leading-none" style={{ color: 'var(--accent)' }}>
+              vs {activeOpponentName.split(' ')[0]}
             </span>
           )}
         </div>
@@ -380,8 +401,14 @@ export default function Layout({ session }) {
         <div className="hidden md:block" />
 
         <div className="flex items-center gap-2 md:gap-3">
-          {activePage !== 'find-friends' && activePage !== 'admin' && (
-            <OilToggle value={oilFilter} onChange={changeOilFilter} options={OIL_FILTERS} size="sm" ariaLabel="Filter by oil type" />
+          {showFilters && (
+            <HeaderFilters
+              oilFilter={oilFilter}
+              onOilChange={changeOilFilter}
+              opponents={opponents}
+              opponentId={opponentFilter}
+              onOpponentChange={setOpponentFilter}
+            />
           )}
           <UserMenu
             session={session}
@@ -414,12 +441,12 @@ export default function Layout({ session }) {
       <main className="pt-14 md:ml-64">
         <div className={`mx-auto px-4 pt-6 pb-24 md:px-6 md:pb-6 ${WIDE_PAGES.has(activePage) ? 'max-w-2xl lg:max-w-6xl' : 'max-w-2xl'}`}>
           {activePage === 'my-games' && (
-            <MyGames session={session} oilFilter={oilFilter} refreshKey={refreshKey} onOpenUpload={openUpload} cardPreview={cardPreview} />
+            <MyGames session={session} oilFilter={oilFilter} opponentFilter={opponentFilter} opponentName={activeOpponentName} refreshKey={refreshKey} onOpenUpload={openUpload} cardPreview={cardPreview} />
           )}
           {activePage === 'find-friends' && <FindFriends session={session} />}
-          {activePage === 'vs-matches' && <VSMatches session={session} oilFilter={oilFilter} />}
-          {activePage === 'vs-stats' && <VSStats session={session} oilFilter={oilFilter} theme={theme} bucketSize={profile?.score_bucket_size} />}
-          {activePage === 'stats' && <Stats session={session} oilFilter={oilFilter} theme={theme} bucketSize={profile?.score_bucket_size} />}
+          {activePage === 'vs-matches' && <VSMatches session={session} oilFilter={oilFilter} opponentFilter={opponentFilter} onOpponentChange={setOpponentFilter} />}
+          {activePage === 'vs-stats' && <VSStats session={session} oilFilter={oilFilter} opponentFilter={opponentFilter} onOpponentChange={setOpponentFilter} theme={theme} bucketSize={profile?.score_bucket_size} />}
+          {activePage === 'stats' && <Stats session={session} oilFilter={oilFilter} opponentFilter={opponentFilter} opponentName={activeOpponentName} theme={theme} bucketSize={profile?.score_bucket_size} />}
           {activePage === 'admin' && <Admin session={session} />}
         </div>
       </main>

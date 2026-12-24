@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { useVsMatches } from '../lib/useVsMatches'
-import { matchesOil, oilLabel } from '../lib/oilType'
+import { matchesOil } from '../lib/oilType'
+import { matchesOpponent, opponentName, filteredNoun } from '../lib/opponentFilter'
 import { groupByOpponent } from '../lib/vsAggregates'
 import { computeStats, countRacks } from '../lib/parseGame'
 import { getScoreBuckets, bucketAxisProps, normalizeBucketSize, MIN_TREND_SAMPLE, getChartColors } from '../lib/chartFormat'
@@ -154,11 +155,10 @@ function AvgScoreCompare({ myAvg, oppAvg, oppName }) {
   )
 }
 
-export default function VSStats({ session, oilFilter, theme, bucketSize: bucketSizeProp }) {
+export default function VSStats({ session, oilFilter, opponentFilter, onOpponentChange: setOpponentFilter, theme, bucketSize: bucketSizeProp }) {
   const bucketSize = normalizeBucketSize(bucketSizeProp)
   const { matches, loading, error } = useVsMatches(session)
   const [timeFilter, setTimeFilter] = useState('all')
-  const [opponentFilter, setOpponentFilter] = useState(null)
   const isDesktop = useIsDesktop()
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -177,13 +177,13 @@ export default function VSStats({ session, oilFilter, theme, bucketSize: bucketS
   }, [matches, timeFilter, oilFilter])
 
   const filtered = useMemo(
-    () => timeFiltered.filter(m => !opponentFilter || m.opponentProfile?.id === opponentFilter),
+    () => timeFiltered.filter(m => matchesOpponent(m, opponentFilter)),
     [timeFiltered, opponentFilter]
   )
 
   const opponentStats = useMemo(() => groupByOpponent(timeFiltered), [timeFiltered])
-  const activeOpponent = opponentFilter ? opponentStats.find(s => s.profile?.id === opponentFilter) : null
-  const activeOpponentName = activeOpponent?.profile?.display_name || activeOpponent?.profile?.email || 'Opponent'
+  // Looked up across all matches: the opponent may have none in the current time range
+  const activeOpponentName = opponentName(matches.find(m => m.opponentProfile?.id === opponentFilter)?.opponentProfile)
 
   const scoreResultData = useMemo(
     () => bucketResultCounts(filtered, getScoreBuckets(bucketSize), m => m.myGame?.total_score ?? 0),
@@ -300,7 +300,7 @@ export default function VSStats({ session, oilFilter, theme, bucketSize: bucketS
           {TIME_FILTERS.map(f => (
             <button
               key={f.key}
-              onClick={() => { setTimeFilter(f.key); setOpponentFilter(null) }}
+              onClick={() => setTimeFilter(f.key)}
               className="ss-chip flex-1 rounded-lg py-1.5 text-xs font-medium"
               style={timeFilter === f.key ? {
                 background: 'color-mix(in srgb, var(--accent) 15%, transparent)',
@@ -359,7 +359,7 @@ export default function VSStats({ session, oilFilter, theme, bucketSize: bucketS
       )}
 
       {!loading && !error && hasMatches && filtered.length === 0 && (
-        <EmptyState message={`No ${oilFilter && oilFilter !== 'all' ? `${oilLabel(oilFilter)} ` : ''}matches in this range`} />
+        <EmptyState message={`No ${filteredNoun('matches', oilFilter, opponentFilter ? activeOpponentName : null)} in this range`} />
       )}
 
       {!loading && !error && hasMatches && filtered.length > 0 && (

@@ -3,7 +3,8 @@ import { FrameGrid } from './Scorecard'
 import { computeStats, isConvertedSplit } from '../lib/parseGame'
 import { avatarStyle } from '../lib/avatar'
 import { useVsMatches } from '../lib/useVsMatches'
-import { matchesOil, oilLabel } from '../lib/oilType'
+import { matchesOil } from '../lib/oilType'
+import { matchesOpponent, opponentName, filteredNoun } from '../lib/opponentFilter'
 import { groupByOpponent } from '../lib/vsAggregates'
 
 const FIXED_H = 56
@@ -285,10 +286,9 @@ function OpponentCard({ stats, onFilter, isActive, statView, onStatViewChange })
   )
 }
 
-export default function VSMatches({ session, oilFilter }) {
+export default function VSMatches({ session, oilFilter, opponentFilter, onOpponentChange: setOpponentFilter }) {
   const { matches, loading, error } = useVsMatches(session)
   const [timeFilter, setTimeFilter] = useState('all')
-  const [opponentFilter, setOpponentFilter] = useState(null)
   const [cardStatView, setCardStatView] = useState({})
   const getCardView = id => cardStatView[id] ?? 'record'
 
@@ -301,7 +301,7 @@ export default function VSMatches({ session, oilFilter }) {
     if (timeFilter === '30d') return d >= new Date(now - 30 * 86400000)
     return true
   })
-  const filtered = timeFiltered.filter(m => !opponentFilter || m.opponentProfile?.id === opponentFilter)
+  const filtered = timeFiltered.filter(m => matchesOpponent(m, opponentFilter))
 
   const totalW = filtered.filter(m => m.result === 'W').length
   const totalL = filtered.filter(m => m.result === 'L').length
@@ -313,9 +313,9 @@ export default function VSMatches({ session, oilFilter }) {
 
   const opponentStats = groupByOpponent(timeFiltered)
 
+  // Looked up across all matches: the opponent may have none in the current time range
   const activeOpponentName = opponentFilter
-    ? opponentStats.find(s => s.profile?.id === opponentFilter)?.profile?.display_name ||
-      opponentStats.find(s => s.profile?.id === opponentFilter)?.profile?.email || 'Opponent'
+    ? opponentName(matches.find(m => m.opponentProfile?.id === opponentFilter)?.opponentProfile)
     : null
 
   const matchesByDate = filtered.reduce((acc, m) => {
@@ -344,7 +344,7 @@ export default function VSMatches({ session, oilFilter }) {
           {TIME_FILTERS.map(f => (
             <button
               key={f.key}
-              onClick={() => { setTimeFilter(f.key); setOpponentFilter(null) }}
+              onClick={() => setTimeFilter(f.key)}
               className="flex-1 rounded-lg py-1.5 text-xs font-medium transition-all"
               style={timeFilter === f.key ? {
                 background: 'color-mix(in srgb, var(--accent) 15%, transparent)',
@@ -454,7 +454,7 @@ export default function VSMatches({ session, oilFilter }) {
                 )}
               </div>
               {filtered.length === 0 ? (
-                <p className="py-8 text-center text-sm" style={{ color: 'var(--sub)' }}>No {oilFilter && oilFilter !== 'all' ? `${oilLabel(oilFilter)} ` : ''}matches in this range</p>
+                <p className="py-8 text-center text-sm" style={{ color: 'var(--sub)' }}>No {filteredNoun('matches', oilFilter, activeOpponentName)} in this range</p>
               ) : (
                 <div className="space-y-4">
                   {matchDateGroups.map(({ date, matches: dayMatches }) => (

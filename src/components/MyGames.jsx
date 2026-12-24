@@ -6,7 +6,8 @@ import { sanitizeFrames } from '../lib/validateFrames'
 import { StatTable, EditableFrameGrid, MiniGrid, StatStrip, ParseWarningBanner } from './Scorecard'
 import { loadUploadPrefs, saveUploadPrefs } from '../lib/uploadPrefs'
 import OilToggle from './OilToggle'
-import { applyOilFilter, oilLabel } from '../lib/oilType'
+import { applyOilFilter } from '../lib/oilType'
+import { applyOpponentFilter, filteredNoun } from '../lib/opponentFilter'
 import { fetchAllRows, fetchByIds } from '../lib/fetchAll'
 
 // ── Shared modal shell ───────────────────────────────────────────────────────
@@ -889,7 +890,7 @@ function monthKeyToDate(key) {
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
-export default function MyGames({ session, oilFilter = 'all', refreshKey = 0, onOpenUpload, cardPreview = 'frames' }) {
+export default function MyGames({ session, oilFilter = 'all', opponentFilter = null, opponentName = null, refreshKey = 0, onOpenUpload, cardPreview = 'frames' }) {
   // Lightweight metadata for ALL games — used for ribbon stats and PB set.
   // Does not include frames JSON, so it's fast even with thousands of games.
   const [allMeta, setAllMeta] = useState([])
@@ -960,10 +961,10 @@ export default function MyGames({ session, oilFilter = 'all', refreshKey = 0, on
   // ── Fetch helpers ────────────────────────────────────────────────────────────
 
   async function fetchAllMeta() {
-    const { data } = await fetchAllRows(() => applyOilFilter(supabase
+    const { data } = await fetchAllRows(() => applyOpponentFilter(applyOilFilter(supabase
       .from('games')
       .select('id, total_score, played_at, is_vs, vs_match_id, frames, oil_type')
-      .eq('user_id', session.user.id), oilFilter)
+      .eq('user_id', session.user.id), oilFilter), opponentFilter)
       .order('played_at', { ascending: false }))
     return data ?? []
   }
@@ -971,10 +972,10 @@ export default function MyGames({ session, oilFilter = 'all', refreshKey = 0, on
   async function fetchMonthGames(year, month) {
     const start = new Date(year, month, 1).toISOString()
     const end   = new Date(year, month + 1, 1).toISOString()
-    const { data } = await applyOilFilter(supabase
+    const { data } = await applyOpponentFilter(applyOilFilter(supabase
       .from('games')
       .select('*')
-      .eq('user_id', session.user.id), oilFilter)
+      .eq('user_id', session.user.id), oilFilter), opponentFilter)
       .gte('played_at', start)
       .lt('played_at', end)
       .order('played_at', { ascending: false })
@@ -984,7 +985,7 @@ export default function MyGames({ session, oilFilter = 'all', refreshKey = 0, on
   async function fetchFilteredGames(filter) {
     const now = new Date()
     const { data } = await fetchAllRows(() => {
-      let query = applyOilFilter(supabase.from('games').select('*').eq('user_id', session.user.id), oilFilter).order('played_at', { ascending: false })
+      let query = applyOpponentFilter(applyOilFilter(supabase.from('games').select('*').eq('user_id', session.user.id), oilFilter), opponentFilter).order('played_at', { ascending: false })
       if (filter === 'year') query = query.gte('played_at', new Date(now.getFullYear(), 0, 1).toISOString())
       else if (filter === '3mo') query = query.gte('played_at', new Date(now - 90 * 86400000).toISOString())
       else if (filter === '30d') query = query.gte('played_at', new Date(now - 30 * 86400000).toISOString())
@@ -1079,7 +1080,7 @@ export default function MyGames({ session, oilFilter = 'all', refreshKey = 0, on
 
     init()
     return () => { cancelled = true }
-  }, [refreshKey, oilFilter])
+  }, [refreshKey, oilFilter, opponentFilter])
 
   // ── Filter change: fetch bounded sets server-side ────────────────────────────
 
@@ -1096,7 +1097,7 @@ export default function MyGames({ session, oilFilter = 'all', refreshKey = 0, on
       await loadVsDataForGames(games)
     })
     return () => { cancelled = true }
-  }, [timeFilter, oilFilter])
+  }, [timeFilter, oilFilter, opponentFilter])
 
   // ── Load next month (called by sentinel observer) ────────────────────────────
 
@@ -1436,9 +1437,9 @@ export default function MyGames({ session, oilFilter = 'all', refreshKey = 0, on
       {/* Game list */}
       {isLoading ? (
         <div className="flex justify-center py-16 text-sm" style={{ color: 'var(--sub)' }}>Loading games…</div>
-      ) : !hasAnyGames && oilFilter !== 'all' ? (
+      ) : !hasAnyGames && (oilFilter !== 'all' || opponentFilter) ? (
         <div className="flex justify-center py-10 text-sm mt-6" style={{ color: 'var(--sub)' }}>
-          No {oilLabel(oilFilter)} games yet
+          No {filteredNoun('games', oilFilter, opponentName)} yet
         </div>
       ) : !hasAnyGames ? (
         <div className="flex flex-col items-center justify-center rounded-2xl py-16 mt-6" style={{ border: '2px dashed var(--border)' }}>
@@ -1456,7 +1457,7 @@ export default function MyGames({ session, oilFilter = 'all', refreshKey = 0, on
         <div className="flex justify-center py-16 text-sm" style={{ color: 'var(--sub)' }}>Loading…</div>
       ) : displayGames.length === 0 ? (
         <div className="flex justify-center py-10 text-sm mt-6" style={{ color: 'var(--sub)' }}>
-          No {oilFilter !== 'all' ? `${oilLabel(oilFilter)} ` : ''}games in this period
+          No {filteredNoun('games', oilFilter, opponentName)} in this period
         </div>
       ) : (
         <div style={{ marginTop: 8 }}>
