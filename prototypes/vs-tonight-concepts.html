@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VS Tonight Concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f2e8cf; --sidebar: #0c0a07; --header: rgba(255,253,248,.96); --card: #fffdf8;
+  --elevated: #f0e4cc; --border: #d8c8a2; --text: #1a1510; --sub: #7a5e38;
+  --accent: #cc1507; --acc-text: #fffdf8; --win: #1a6b2e; --loss: #b91c1c;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.05);
+  --shadow-float: 0 2px 6px rgba(0,0,0,.10), 0 8px 24px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.06);
+  --chrome-bg: #e7dcc0; --chrome-text: #1a1510; --chrome-sub: #6b5434; --chrome-border: #cdbb92;
+  --spring: cubic-bezier(.34,1.56,.64,1);
+}
+.theme-cosmic {
+  --bg: #06061a; --sidebar: #0a0a2a; --header: rgba(10,10,42,.92); --card: #0f0f38;
+  --elevated: #080820; --border: #1a1a5a; --text: #ddefff; --sub: #6b8db8;
+  --accent: #00d4ff; --acc-text: #06061a; --win: #00e676; --loss: #ff4569;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.6), 0 4px 12px rgba(0,212,255,.06), 0 0 0 1px rgba(255,255,255,.04);
+  --shadow-float: 0 2px 6px rgba(0,0,0,.7), 0 8px 24px rgba(0,212,255,.08), 0 24px 48px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.05);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--chrome-bg); color: var(--chrome-text); font: 14px/1.6 Inter, system-ui, sans-serif; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- control panel (outside the mock) ---------- */
+.panel { max-width: 1180px; margin: 0 auto; padding: 24px 16px 8px; }
+.panel h1 { font: 400 40px/1 'Bebas Neue', sans-serif; letter-spacing: .01em; margin: 0 0 4px; }
+.panel .lede { margin: 0 0 16px; color: var(--chrome-sub); max-width: 70ch; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.tab { border: 1px solid var(--chrome-border); background: #f6eedb; color: var(--chrome-text); border-radius: 10px; padding: 8px 14px; text-align: left; transition: transform .2s var(--spring), opacity .2s; }
+.tab:hover { transform: translateY(-1px); }
+.tab:active { transform: translateY(1px); }
+.tab b { display: block; font: 400 20px/1 'Bebas Neue', sans-serif; letter-spacing: .02em; }
+.tab span { font-size: 12px; color: var(--chrome-sub); }
+.tab[aria-pressed="true"] { background: #1a1510; color: #fffdf8; border-color: #1a1510; }
+.tab[aria-pressed="true"] span { color: #d8c8a2; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.seg { display: inline-flex; border: 1px solid var(--chrome-border); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: #f6eedb; color: var(--chrome-text); padding: 6px 12px; font-size: 13px; }
+.seg button:hover { background: #efe4c9; }
+.seg button[aria-pressed="true"] { background: #1a1510; color: #fffdf8; }
+.btn { border: 1px solid #1a1510; background: #cc1507; color: #fffdf8; border-radius: 8px; padding: 6px 14px; font-weight: 600; font-size: 13px; transition: transform .2s var(--spring); }
+.btn:hover { transform: translateY(-1px); } .btn:active { transform: scale(.97); }
+.btn.ghost { background: transparent; color: var(--chrome-text); border-color: var(--chrome-border); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.note { background: #f6eedb; border: 1px solid var(--chrome-border); border-radius: 10px; padding: 10px 14px; font-size: 13px; }
+.note h3 { margin: 0 0 4px; font: 700 10px/1.4 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--chrome-sub); }
+.note p, .note ul { margin: 0; } .note ul { padding-left: 18px; }
+
+/* ---------- mock app frame ---------- */
+.stage { display: flex; justify-content: center; padding: 0 16px 48px; }
+.app { position: relative; width: 100%; max-width: 1180px; height: 720px; border-radius: 16px; overflow: hidden; background: var(--bg); color: var(--text); box-shadow: 0 2px 8px rgba(40,25,5,.12), 0 20px 60px rgba(40,25,5,.18); display: flex; transition: max-width .35s ease; }
+.app.phone { max-width: 390px; height: 780px; border-radius: 28px; }
+.sidebar { width: 220px; flex-shrink: 0; background: var(--sidebar); color: #f2e8cf; padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+.app.phone .sidebar { display: none; }
+.logo { font: 400 26px/1 'Bebas Neue', sans-serif; letter-spacing: .03em; margin: 4px 8px 16px; color: #fff; }
+.logo em { color: #cc1507; font-style: normal; } .theme-cosmic .logo em { color: #00d4ff; }
+.navbtn { border: 0; background: transparent; color: #cbbd9a; text-align: left; padding: 8px 10px; border-radius: 8px; font-size: 14px; }
+.theme-cosmic .navbtn { color: #8aa6cc; }
+.navbtn:hover { background: rgba(255,255,255,.06); }
+.navbtn[aria-current="page"] { background: rgba(255,255,255,.1); color: #fff; }
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+.header { height: 56px; flex-shrink: 0; background: var(--header); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; padding: 0 16px; backdrop-filter: blur(8px); z-index: 5; }
+.header .ttl { font: 400 24px/1 'Bebas Neue', sans-serif; letter-spacing: .02em; }
+.header .burger { display: none; }
+.app.phone .header .burger { display: inline-block; font-size: 20px; color: var(--text); }
+.phone-nav { display: none; margin-left: auto; gap: 4px; }
+.app.phone .phone-nav { display: flex; }
+.phone-nav button { border: 1px solid var(--border); background: var(--card); color: var(--sub); border-radius: 6px; padding: 2px 7px; font-size: 11px; }
+.phone-nav button[aria-current="page"] { color: var(--acc-text); background: var(--accent); border-color: var(--accent); }
+.content { flex: 1; overflow-y: auto; padding: 24px 24px 96px; }
+.app.phone .content { padding: 16px 16px 96px; }
+.fab { position: absolute; right: 20px; bottom: 24px; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--accent); color: var(--acc-text); font-size: 28px; display: none; box-shadow: var(--shadow-float); z-index: 6; }
+.app.phone .fab { display: block; }
+
+/* placeholder page content */
+.ph-title { font: 400 30px/1 'Bebas Neue', sans-serif; letter-spacing: -.01em; margin: 0 0 12px; }
+.ph-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-card); padding: 14px; margin-bottom: 12px; }
+.ph-line { height: 10px; border-radius: 5px; background: var(--elevated); margin: 8px 0; }
+.ph-row { display: flex; justify-content: space-between; align-items: center; }
+.ph-score { font: 700 22px/1 'Space Grotesk', sans-serif; }
+.ph-sub { font-size: 12px; color: var(--sub); }
+.ph-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+
+/* shared bits */
+.mono { font: 700 10px/1.4 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--sub); }
+.num { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; }
+.up { color: var(--win); } .down { color: var(--loss); } .even { color: var(--sub); }
+.pip { width: 18px; height: 18px; border-radius: 5px; display: inline-grid; place-items: center; font: 700 10px/1 'JetBrains Mono', monospace; }
+.pip.W { background: color-mix(in srgb, var(--win) 18%, transparent); color: var(--win); }
+.pip.L { background: color-mix(in srgb, var(--loss) 18%, transparent); color: var(--loss); }
+.pip.T { background: color-mix(in srgb, var(--sub) 18%, transparent); color: var(--sub); }
+.pip.new { animation: pop .5s var(--spring); }
+@keyframes pop { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .3; transform: scale(.8); } }
+
+/* ---------- Concept 1: Tonight bar ---------- */
+.tbar { flex-shrink: 0; background: var(--card); border-bottom: 1px solid var(--border); box-shadow: 0 6px 16px -10px rgba(0,0,0,.25); z-index: 4; }
+.tbar-row { display: flex; align-items: center; gap: 10px; padding: 8px 16px; overflow-x: auto; scrollbar-width: none; }
+.tbar-label { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.chip { flex-shrink: 0; display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); background: var(--elevated); border-radius: 999px; padding: 4px 12px 4px 4px; color: var(--text); transition: transform .2s var(--spring); }
+.chip:hover { transform: translateY(-1px); } .chip:active { transform: scale(.98); }
+.chip[aria-expanded="true"] { border-color: var(--accent); }
+.avatar { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 11px/1 Inter, sans-serif; flex-shrink: 0; }
+.chip .rec { font-size: 15px; }
+.chip .pins { font-size: 12px; }
+.tbar-detail { padding: 0 16px 12px; display: none; }
+.tbar-detail.open { display: block; animation: drop .3s var(--spring); }
+@keyframes drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.gtable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.gtable th { text-align: center; padding: 4px; }
+.gtable th:first-child, .gtable td:first-child { text-align: left; }
+.gtable td { text-align: center; padding: 4px; border-top: 1px solid var(--border); }
+.gtable .hl { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+
+/* ---------- Concept 2: Reveal + pill ---------- */
+.reveal-scrim { position: absolute; inset: 0; background: rgba(5,4,2,.55); backdrop-filter: blur(6px); display: grid; place-items: center; z-index: 20; opacity: 0; pointer-events: none; transition: opacity .25s ease; padding: 16px; }
+.reveal-scrim.show { opacity: 1; pointer-events: auto; }
+.reveal { width: 100%; max-width: 380px; background: var(--card); border-radius: 20px; box-shadow: var(--shadow-float); padding: 24px 20px 20px; text-align: center; transform: scale(.85) translateY(20px); opacity: 0; transition: transform .45s var(--spring), opacity .25s; }
+.reveal-scrim.show .reveal { transform: none; opacity: 1; }
+.reveal .verdict { font: 400 44px/1 'Bebas Neue', sans-serif; letter-spacing: -.01em; margin: 6px 0 14px; }
+.faceoff { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.faceoff .side .nm { font-size: 12px; color: var(--sub); }
+.faceoff .side .sc { font-size: 48px; line-height: 1; letter-spacing: -.03em; }
+.faceoff .vs { font: 400 18px/1 'Bebas Neue', sans-serif; color: var(--sub); }
+.series { margin-top: 18px; background: var(--elevated); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; }
+.series .big { font-size: 24px; line-height: 1.1; }
+.reveal .pips { display: flex; justify-content: center; gap: 4px; margin-top: 14px; }
+.reveal .dismiss { margin-top: 16px; width: 100%; border: 0; border-radius: 10px; padding: 10px; background: var(--accent); color: var(--acc-text); font-weight: 600; transition: transform .2s var(--spring); }
+.reveal .dismiss:hover { transform: translateY(-1px); } .reveal .dismiss:active { transform: scale(.98); }
+.pill { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 10px; background: var(--sidebar); color: #f2e8cf; border: 0; border-radius: 999px; padding: 6px 14px 6px 6px; box-shadow: var(--shadow-float); transition: transform .35s var(--spring), opacity .25s; white-space: nowrap; }
+.app:not(.phone) .pill { left: calc(50% + 110px); }
+.pill:hover { transform: translateX(-50%) translateY(-1px); } .pill:active { transform: translateX(-50%) scale(.97); }
+.pill.hidden { opacity: 0; transform: translateX(-50%) translateY(-20px) scale(.8); pointer-events: none; }
+.pill .num { font-size: 15px; }
+.pill .sep { width: 1px; height: 16px; background: rgba(255,255,255,.2); }
+.pill .up { color: #4ade80; } .pill .down { color: #f87171; }
+.theme-cosmic .pill { background: #13134a; box-shadow: 0 0 0 1px rgba(0,212,255,.35), 0 8px 24px rgba(0,212,255,.18); }
+
+/* ---------- Concept 3: Lead tracker card ---------- */
+.tracker { background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-float); padding: 16px; margin-bottom: 20px; }
+.tracker-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.tracker .headline { font: 400 32px/1 'Bebas Neue', sans-serif; letter-spacing: -.01em; margin: 4px 0 0; }
+.opp-tabs { display: flex; gap: 6px; }
+.opp-tabs button { border: 1px solid var(--border); background: var(--elevated); color: var(--sub); border-radius: 999px; padding: 3px 10px; font-size: 12px; }
+.opp-tabs button:hover { color: var(--text); }
+.opp-tabs button[aria-pressed="true"] { background: var(--text); color: var(--card); border-color: var(--text); }
+.tracker-body { display: grid; grid-template-columns: 1fr 220px; gap: 16px; margin-top: 14px; }
+.app.phone .tracker-body { grid-template-columns: 1fr; }
+.worm { width: 100%; height: auto; display: block; }
+.worm .zero { stroke: var(--border); stroke-dasharray: 3 3; }
+.worm .bar-up { fill: color-mix(in srgb, var(--win) 30%, transparent); }
+.worm .bar-down { fill: color-mix(in srgb, var(--loss) 30%, transparent); }
+.worm .line { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.worm .dot { fill: var(--card); stroke: var(--text); stroke-width: 2; }
+.worm text { font: 500 14px 'JetBrains Mono', monospace; fill: var(--sub); }
+.worm .lbl { font: 700 18px 'Space Grotesk', sans-serif; fill: var(--text); }
+.games-list { display: flex; flex-direction: column; gap: 6px; }
+.gl-row { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 8px; background: var(--elevated); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+.gl-row.new { animation: drop .4s var(--spring); }
+.callout { margin-top: 12px; font-size: 13px; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 9%, transparent); border-left: 3px solid var(--accent); }
+.legend { display: flex; gap: 14px; font-size: 11px; color: var(--sub); margin-top: 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+@media (max-width: 600px) {
+  .app { height: 720px; border-radius: 16px; }
+  .panel h1 { font-size: 32px; }
+}
+</style>
+</head>
+<body>
+<div class="panel">
+  <h1>VS Tonight: three concepts</h1>
+  <p class="lede">Mock night: you're bowling against Mike, and Jen joined for one game. Switch concepts, then press <b>Submit next game</b> to see what happens right after a VS match is saved. Use the in-app nav to confirm it follows you to every page.</p>
+
+  <div class="tabs" role="group" aria-label="Concept">
+    <button class="tab" data-concept="1" aria-pressed="true"><b>1 · Tonight Bar</b><span>Persistent strip under the header</span></button>
+    <button class="tab" data-concept="2" aria-pressed="false"><b>2 · Result Reveal + Live Pill</b><span>Moment-of-truth modal, then a floating pill</span></button>
+    <button class="tab" data-concept="3" aria-pressed="false"><b>3 · Lead Tracker Card</b><span>Pin-differential worm chart on top of every page</span></button>
+  </div>
+
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Theme">
+      <button data-theme="classic" aria-pressed="true">Classic Lanes</button>
+      <button data-theme="cosmic" aria-pressed="false">Cosmic</button>
+    </div>
+    <div class="seg" role="group" aria-label="Viewport">
+      <button data-view="phone" aria-pressed="true">Phone</button>
+      <button data-view="desktop" aria-pressed="false">Desktop</button>
+    </div>
+    <button class="btn" id="submitBtn">Submit next game ▶</button>
+    <button class="btn ghost" id="resetBtn">Reset night</button>
+  </div>
+
+  <div class="notes" id="notes"></div>
+</div>
+
+<div class="stage">
+  <div class="app phone" id="app">
+    <aside class="sidebar">
+      <div class="logo">Sunday <em>Strikes</em></div>
+      <button class="navbtn" data-page="my-games">My Games</button>
+      <button class="navbtn" data-page="vs-matches">VS Matches</button>
+      <button class="navbtn" data-page="stats">Stats</button>
+      <button class="navbtn" data-page="find-friends">Find Friends</button>
+    </aside>
+    <div class="main">
+      <header class="header">
+        <span class="burger" aria-hidden="true">☰</span>
+        <span class="ttl" id="pageTitle">My Games</span>
+        <nav class="phone-nav">
+          <button data-page="my-games">Games</button>
+          <button data-page="vs-matches">VS</button>
+          <button data-page="stats">Stats</button>
+        </nav>
+      </header>
+      <div id="tbarSlot"></div>
+      <div class="content" id="content"></div>
+      <button class="fab" aria-label="Upload game">+</button>
+      <button class="pill hidden" id="pill"></button>
+      <div class="reveal-scrim" id="scrim"><div class="reveal" id="reveal"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const OPPONENTS = [
+  { id: 'mike', name: 'Mike R.', color: '#1a60a8' },
+  { id: 'jen',  name: 'Jen K.',  color: '#8a4bd1' },
+]
+const SEED = [
+  { opp: 'mike', me: 212, them: 189 },
+  { opp: 'jen',  me: 168, them: 181 },
+  { opp: 'mike', me: 178, them: 204 },
+]
+// Queue of "next submissions" so the demo is deterministic.
+const QUEUE = [
+  { opp: 'mike', me: 225, them: 198 },
+  { opp: 'mike', me: 191, them: 236 },
+  { opp: 'mike', me: 247, them: 213 },
+  { opp: 'mike', me: 203, them: 203 },
+]
+
+const state = { concept: '1', page: 'my-games', games: [...SEED], q: 0, lastIdx: -1, expanded: null, trackerOpp: 'mike' }
+const PAGES = { 'my-games': 'My Games', 'vs-matches': 'VS Matches', 'stats': 'Stats', 'find-friends': 'Find Friends' }
+
+const NOTES = {
+  '1': {
+    what: 'A thin strip pinned under the header whenever there are VS matches today. One chip per opponent: games record, W/L pips, and pin differential. Tap a chip to expand a game-by-game table.',
+    pros: ['Always visible and always the same, so you never have to look for it', 'Handles several opponents in one night', 'Low risk: one component in Layout.jsx'],
+    cons: ['Costs ~44px of vertical space on phone all night', 'Less of a "moment" when a result lands'],
+  },
+  '2': {
+    what: 'On submit, a full-screen reveal shows the game result and the updated series. Dismissing it collapses into a floating pill that stays on every page until the end of the day. Tapping the pill re-opens the latest standing.',
+    pros: ['Answers "who won that one?" right after submitting', 'The pill takes almost no space', 'The reveal is easy to screenshot and share in a group chat'],
+    cons: ['Only the submitter sees the reveal (the opponent sees the pill)', 'A modal adds a tap per game', 'The pill shows one opponent at a time'],
+  },
+  '3': {
+    what: 'A card injected at the top of whichever page loads: a "worm" chart of cumulative pin differential game by game, plus scores, and a callout for what the trailer needs next game.',
+    pros: ['Shows momentum and swings, not just the current score', 'Gives the most insight', 'The "needs to win by X" line adds tension'],
+    cons: ['Heaviest option. It pushes page content down', 'Makes the most sense on My Games and VS. Optional elsewhere'],
+  },
+}
+
+const $ = s => document.querySelector(s)
+const $$ = s => [...document.querySelectorAll(s)]
+const opp = id => OPPONENTS.find(o => o.id === id)
+const res = g => g.me > g.them ? 'W' : g.me < g.them ? 'L' : 'T'
+const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n)
+const cls = n => n > 0 ? 'up' : n < 0 ? 'down' : 'even'
+const initials = n => n.split(/\s+/).map(p => p[0]).join('').slice(0, 2)
+
+function standings() {
+  const by = {}
+  state.games.forEach((g, i) => {
+    const s = by[g.opp] ??= { opp: opp(g.opp), w: 0, l: 0, t: 0, diff: 0, myPins: 0, theirPins: 0, games: [] }
+    const r = res(g)
+    if (r === 'W') s.w++; else if (r === 'L') s.l++; else s.t++
+    s.diff += g.me - g.them; s.myPins += g.me; s.theirPins += g.them
+    s.games.push({ ...g, idx: i, r })
+  })
+  // Most recently active opponent first
+  return Object.values(by).sort((a, b) => b.games.at(-1).idx - a.games.at(-1).idx)
+}
+const recStr = s => `${s.w}–${s.l}${s.t ? '–' + s.t : ''}`
+function leadPhrase(s, me = 'You') {
+  if (s.w > s.l) return `${me} lead ${recStr(s)}`
+  if (s.w < s.l) return `${s.opp.name.split(' ')[0]} leads ${s.l}–${s.w}${s.t ? '–' + s.t : ''}`
+  return `Tied ${recStr(s)}`
+}
+const pips = (s, newest = true) => s.games.map(g => `<span class="pip ${g.r}${newest && g.idx === state.lastIdx ? ' new' : ''}">${g.r}</span>`).join('')
+
+/* ---------- page placeholders ---------- */
+function pageBody() {
+  if (state.page === 'my-games') return `
+    <h2 class="ph-title">Recent games</h2>
+    ${[225, 212, 191, 178].map((s, i) => `<div class="ph-card"><div class="ph-row"><div><div class="ph-score num">${s}</div><div class="ph-sub">Sun, ${['Dec 20', 'Dec 13', 'Dec 6', 'Nov 29'][i]} · House shot</div></div><div style="width:40%"><div class="ph-line"></div><div class="ph-line" style="width:70%"></div></div></div></div>`).join('')}`
+  if (state.page === 'vs-matches') return `
+    <h2 class="ph-title">VS Matches</h2>
+    <div class="ph-card"><div class="mono">Existing day summary lives here today</div><div class="ph-line"></div><div class="ph-line" style="width:80%"></div><div class="ph-line" style="width:60%"></div></div>
+    ${[1,2,3].map(() => `<div class="ph-card"><div class="ph-line" style="width:50%"></div><div class="ph-line"></div></div>`).join('')}`
+  if (state.page === 'stats') return `
+    <h2 class="ph-title">Stats</h2>
+    <div class="ph-grid">${['Average','High','Strike %','Spare %'].map(l => `<div class="ph-card" style="text-align:center"><div class="mono">${l}</div><div class="ph-score num" style="margin-top:6px">—</div></div>`).join('')}</div>
+    <div class="ph-card" style="height:180px"></div>`
+  return `<h2 class="ph-title">Find Friends</h2><div class="ph-card"><div class="ph-line"></div><div class="ph-line" style="width:60%"></div></div>`
+}
+
+/* ---------- Concept 1 ---------- */
+function renderTonightBar() {
+  const st = standings()
+  if (!st.length) return ''
+  const chips = st.map(s => `
+    <button class="chip" data-chip="${s.opp.id}" aria-expanded="${state.expanded === s.opp.id}">
+      <span class="avatar" style="background:${s.opp.color}">${initials(s.opp.name)}</span>
+      <span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15">
+        <span style="font-size:11px;color:var(--sub)">vs ${s.opp.name}</span>
+        <span><span class="num rec ${cls(s.w - s.l)}">${recStr(s)}</span> <span class="num pins ${cls(s.diff)}">${signed(s.diff)} pins</span></span>
+      </span>
+      <span style="display:flex;gap:3px">${pips(s)}</span>
+    </button>`).join('')
+  const ex = st.find(s => s.opp.id === state.expanded)
+  const detail = ex ? `
+    <table class="gtable">
+      <thead><tr><th class="mono">Game</th><th class="mono">You</th><th class="mono">${ex.opp.name.split(' ')[0]}</th><th class="mono">+/−</th><th class="mono">Running</th></tr></thead>
+      <tbody>${(() => { let run = 0; return ex.games.map((g, i) => { run += g.me - g.them; return `<tr class="${g.idx === state.lastIdx ? 'hl' : ''}"><td>G${i + 1} <span class="pip ${g.r}">${g.r}</span></td><td class="num">${g.me}</td><td class="num">${g.them}</td><td class="num ${cls(g.me - g.them)}">${signed(g.me - g.them)}</td><td class="num ${cls(run)}">${signed(run)}</td></tr>` }).join('') })()}
+      <tr><td class="mono">Total</td><td class="num">${ex.myPins}</td><td class="num">${ex.theirPins}</td><td></td><td class="num ${cls(ex.diff)}">${signed(ex.diff)}</td></tr></tbody>
+    </table>` : ''
+  return `<div class="tbar">
+    <div class="tbar-row">
+      <span class="tbar-label"><span class="live-dot"></span><span class="mono" style="color:var(--text)">Tonight</span></span>
+      ${chips}
+    </div>
+    <div class="tbar-detail ${ex ? 'open' : ''}">${detail}</div>
+  </div>`
+}
+
+/* ---------- Concept 2 ---------- */
+function renderPill() {
+  const pill = $('#pill')
+  const s = standings()[0]
+  if (!s || state.concept !== '2') { pill.classList.add('hidden'); return }
+  pill.innerHTML = `
+    <span class="live-dot" style="margin-left:8px"></span>
+    <span style="font-size:12px;opacity:.8">vs ${s.opp.name.split(' ')[0]}</span>
+    <span class="num">${recStr(s)}</span>
+    <span class="sep"></span>
+    <span class="num ${cls(s.diff)}">${s.diff > 0 ? '▲' : s.diff < 0 ? '▼' : '='} ${Math.abs(s.diff)}</span>`
+  pill.classList.remove('hidden')
+}
+function showReveal() {
+  const g = state.games[state.lastIdx]
+  if (!g) return
+  const s = standings().find(x => x.opp.id === g.opp)
+  const gameNo = s.games.length
+  const r = res(g)
+  const verdict = r === 'W' ? 'You take game ' + gameNo : r === 'L' ? s.opp.name.split(' ')[0] + ' takes game ' + gameNo : 'Game ' + gameNo + ' tied'
+  $('#reveal').innerHTML = `
+    <div class="mono">Game ${gameNo} · vs ${s.opp.name}</div>
+    <div class="verdict ${r === 'W' ? 'up' : r === 'L' ? 'down' : 'even'}">${verdict}</div>
+    <div class="faceoff">
+      <div class="side"><div class="nm">You</div><div class="sc num" style="${r === 'L' ? 'opacity:.5' : ''}">${g.me}</div></div>
+      <div class="vs">vs</div>
+      <div class="side"><div class="nm">${s.opp.name}</div><div class="sc num" style="${r === 'W' ? 'opacity:.5' : ''}">${g.them}</div></div>
+    </div>
+    <div class="pips">${pips(s)}</div>
+    <div class="series">
+      <div><div class="mono">Tonight</div><div class="big num ${cls(s.w - s.l)}">${recStr(s)}</div><div style="font-size:12px;color:var(--sub)">${leadPhrase(s)}</div></div>
+      <div><div class="mono">Pin diff</div><div class="big num ${cls(s.diff)}">${signed(s.diff)}</div><div style="font-size:12px;color:var(--sub)">${s.myPins} – ${s.theirPins}</div></div>
+    </div>
+    <button class="dismiss" id="dismiss">Continue</button>`
+  $('#scrim').classList.add('show')
+  $('#dismiss').focus()
+}
+function hideReveal() { $('#scrim').classList.remove('show'); renderPill() }
+
+/* ---------- Concept 3 ---------- */
+function worm(s) {
+  const W = 520, H = 190, padL = 44, padR = 48, padT = 16, padB = 28
+  let run = 0
+  const pts = [{ x: 0, v: 0 }, ...s.games.map((g, i) => ({ x: i + 1, v: (run += g.me - g.them), d: g.me - g.them }))]
+  const maxAbs = Math.max(40, ...pts.map(p => Math.abs(p.v)), ...pts.map(p => Math.abs(p.d ?? 0)))
+  const n = Math.max(pts.length - 1, 3)
+  const X = i => padL + (i / n) * (W - padL - padR)
+  const Y = v => padT + (1 - (v + maxAbs) / (2 * maxAbs)) * (H - padT - padB)
+  const bw = Math.min(26, (W - padL - padR) / n * .45)
+  const bars = pts.slice(1).map(p => `<rect class="${p.d >= 0 ? 'bar-up' : 'bar-down'}" x="${X(p.x) - bw / 2}" y="${Math.min(Y(0), Y(p.d))}" width="${bw}" height="${Math.max(1, Math.abs(Y(p.d) - Y(0)))}" rx="3"/>`).join('')
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.x)},${Y(p.v)}`).join(' ')
+  const dots = pts.slice(1).map(p => `<circle class="dot" cx="${X(p.x)}" cy="${Y(p.v)}" r="4"/>`).join('')
+  const last = pts.at(-1)
+  const xl = pts.slice(1).map(p => `<text x="${X(p.x)}" y="${H - 6}" text-anchor="middle">G${p.x}</text>`).join('')
+  return `<svg class="worm" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative pin differential by game">
+    <line class="zero" x1="${padL}" x2="${W - padR}" y1="${Y(0)}" y2="${Y(0)}"/>
+    <text x="${padL - 6}" y="${Y(maxAbs) + 4}" text-anchor="end">+${maxAbs}</text>
+    <text x="${padL - 6}" y="${Y(0) + 3}" text-anchor="end">0</text>
+    <text x="${padL - 6}" y="${Y(-maxAbs) + 4}" text-anchor="end">−${maxAbs}</text>
+    ${bars}<path class="line" d="${path}"/>${dots}
+    ${last.x ? `<text class="lbl" x="${X(last.x) + 8}" y="${Y(last.v) + 4}">${signed(last.v)}</text>` : ''}
+    ${xl}
+  </svg>`
+}
+function renderTracker() {
+  const st = standings()
+  if (!st.length) return ''
+  if (!st.find(s => s.opp.id === state.trackerOpp)) state.trackerOpp = st[0].opp.id
+  const s = st.find(x => x.opp.id === state.trackerOpp)
+  const first = s.opp.name.split(' ')[0]
+  const headline = s.diff > 0 ? `You're up ${s.diff} pins` : s.diff < 0 ? `${first} is up ${-s.diff} pins` : 'Dead even on pins'
+  const callout = s.diff === 0 ? 'Next game decides the pin lead.'
+    : s.diff > 0 ? `${first} needs to win the next game by <b>${s.diff + 1}+</b> to take the pin lead.`
+    : `You need to win the next game by <b>${-s.diff + 1}+</b> to take the pin lead.`
+  return `<section class="tracker" aria-label="Tonight's VS tracker">
+    <div class="tracker-head">
+      <div>
+        <div style="display:flex;align-items:center;gap:6px"><span class="live-dot"></span><span class="mono">Tonight · vs ${s.opp.name}</span></div>
+        <h2 class="headline ${cls(s.diff)}">${headline}</h2>
+        <div style="font-size:13px;color:var(--sub)">${leadPhrase(s)} in games · ${s.myPins} – ${s.theirPins} total</div>
+      </div>
+      ${st.length > 1 ? `<div class="opp-tabs">${st.map(x => `<button data-topp="${x.opp.id}" aria-pressed="${x.opp.id === s.opp.id}">${x.opp.name.split(' ')[0]}</button>`).join('')}</div>` : ''}
+    </div>
+    <div class="tracker-body">
+      <div>${worm(s)}
+        <div class="legend"><span><i style="background:color-mix(in srgb,var(--win) 30%,transparent)"></i>Game won by</span><span><i style="background:color-mix(in srgb,var(--loss) 30%,transparent)"></i>Game lost by</span><span><i style="background:var(--text);height:3px;vertical-align:2px"></i>Running diff</span></div>
+      </div>
+      <div class="games-list">
+        ${s.games.map((g, i) => `<div class="gl-row ${g.idx === state.lastIdx ? 'new' : ''}"><span class="pip ${g.r}">${g.r}</span><span class="num">${g.me} <span style="color:var(--sub);font-weight:500">–</span> ${g.them}</span><span class="num ${cls(g.me - g.them)}" style="font-size:12px">${signed(g.me - g.them)}</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="callout">${callout}</div>
+  </section>`
+}
+
+/* ---------- render ---------- */
+function render() {
+  $('#pageTitle').textContent = PAGES[state.page]
+  $$('[data-page]').forEach(b => b.dataset.page === state.page ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))
+  $('#tbarSlot').innerHTML = state.concept === '1' ? renderTonightBar() : ''
+  $('#content').innerHTML = (state.concept === '3' ? renderTracker() : '') + pageBody()
+  renderPill()
+  const n = NOTES[state.concept]
+  $('#notes').innerHTML = `
+    <div class="note"><h3>What it is</h3><p>${n.what}</p></div>
+    <div class="note"><h3>Strengths</h3><ul>${n.pros.map(p => `<li>${p}</li>`).join('')}</ul></div>
+    <div class="note"><h3>Tradeoffs</h3><ul>${n.cons.map(p => `<li>${p}</li>`).join('')}</ul></div>`
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button')
+  if (!t) return
+  if (t.dataset.concept) { state.concept = t.dataset.concept; $$('.tab').forEach(b => b.setAttribute('aria-pressed', b === t)); hideReveal(); render() }
+  else if (t.dataset.theme) { $('#app').classList.toggle('theme-cosmic', t.dataset.theme === 'cosmic'); $$('[data-theme]').forEach(b => b.setAttribute('aria-pressed', b === t)) }
+  else if (t.dataset.view) { $('#app').classList.toggle('phone', t.dataset.view === 'phone'); $$('[data-view]').forEach(b => b.setAttribute('aria-pressed', b === t)) }
+  else if (t.dataset.page) { state.page = t.dataset.page; state.lastIdx = -1; render() }
+  else if (t.dataset.chip) { state.expanded = state.expanded === t.dataset.chip ? null : t.dataset.chip; render() }
+  else if (t.dataset.topp) { state.trackerOpp = t.dataset.topp; render() }
+  else if (t.id === 'submitBtn') {
+    const next = QUEUE[state.q % QUEUE.length]; state.q++
+    state.games.push({ ...next }); state.lastIdx = state.games.length - 1
+    state.trackerOpp = next.opp
+    // After submit, the app lands on My Games, which is the point: it shows up anywhere.
+    state.page = 'my-games'
+    render()
+    if (state.concept === '2') { $('#pill').classList.add('hidden'); showReveal() }
+  }
+  else if (t.id === 'resetBtn') { state.games = [...SEED]; state.q = 0; state.lastIdx = -1; state.expanded = null; hideReveal(); render() }
+  else if (t.id === 'dismiss') hideReveal()
+  else if (t.id === 'pill') { state.lastIdx = state.games.findLastIndex(g => g.opp === standings()[0].opp.id); showReveal() }
+})
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#scrim').classList.contains('show')) hideReveal() })
+
+render()
+</script>
+</body>
+</html>

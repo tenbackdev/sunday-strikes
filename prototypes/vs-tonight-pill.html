@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VS Tracker Pill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --chrome-bg: #e7dcc0; --chrome-text: #1a1510; --chrome-sub: #6b5434; --chrome-border: #cdbb92;
+  --spring: cubic-bezier(.34,1.56,.64,1);
+}
+.phone {
+  --bg: #f2e8cf; --sidebar: #0c0a07; --header: rgba(255,253,248,.96); --card: #fffdf8;
+  --elevated: #f0e4cc; --border: #d8c8a2; --text: #1a1510; --sub: #7a5e38;
+  --accent: #cc1507; --acc-text: #fffdf8; --win: #1a6b2e; --loss: #b91c1c;
+  --pill-bg: #0c0a07; --pill-text: #f2e8cf; --pill-up: #4ade80; --pill-down: #f87171;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.05);
+  --shadow-float: 0 2px 6px rgba(0,0,0,.10), 0 8px 24px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.06);
+}
+.theme-cosmic .phone {
+  --bg: #06061a; --sidebar: #0a0a2a; --header: rgba(10,10,42,.92); --card: #0f0f38;
+  --elevated: #080820; --border: #1a1a5a; --text: #ddefff; --sub: #6b8db8;
+  --accent: #00d4ff; --acc-text: #06061a; --win: #00e676; --loss: #ff4569;
+  --pill-bg: #13134a; --pill-text: #ddefff; --pill-up: #00e676; --pill-down: #ff4569;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.6), 0 4px 12px rgba(0,212,255,.06), 0 0 0 1px rgba(255,255,255,.04);
+  --shadow-float: 0 2px 6px rgba(0,0,0,.7), 0 8px 24px rgba(0,212,255,.08), 0 24px 48px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.05);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--chrome-bg); color: var(--chrome-text); font: 14px/1.6 Inter, system-ui, sans-serif; }
+button { font: inherit; cursor: pointer; color: inherit; }
+button:focus-visible { outline: 2px solid var(--accent, #cc1507); outline-offset: 2px; }
+
+/* ---------- control panel ---------- */
+.panel { max-width: 1100px; margin: 0 auto; padding: 24px 16px 8px; }
+.panel h1 { font: 400 40px/1 'Bebas Neue', sans-serif; letter-spacing: .01em; margin: 0 0 4px; }
+.lede { margin: 0 0 16px; color: var(--chrome-sub); max-width: 75ch; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.seg { display: inline-flex; border: 1px solid var(--chrome-border); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: #f6eedb; padding: 6px 12px; font-size: 13px; }
+.seg button:hover { background: #efe4c9; }
+.seg button[aria-pressed="true"] { background: #1a1510; color: #fffdf8; }
+.btn { border: 1px solid #1a1510; background: #cc1507; color: #fffdf8; border-radius: 8px; padding: 6px 14px; font-weight: 600; font-size: 13px; transition: transform .2s var(--spring); }
+.btn:hover { transform: translateY(-1px); } .btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .5; cursor: default; transform: none; }
+.btn.ghost { background: transparent; color: var(--chrome-text); border-color: var(--chrome-border); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.note { background: #f6eedb; border: 1px solid var(--chrome-border); border-radius: 10px; padding: 10px 14px; font-size: 13px; }
+.note h3 { margin: 0 0 4px; font: 700 10px/1.4 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--chrome-sub); }
+.note ul { margin: 0; padding-left: 18px; }
+
+/* ---------- phones ---------- */
+.stage { display: flex; justify-content: center; gap: 32px; flex-wrap: wrap; padding: 0 16px 48px; }
+.device { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; max-width: 375px; }
+.device-label { font: 700 11px/1 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--chrome-sub); }
+.phone { position: relative; width: 100%; height: 760px; border-radius: 32px; overflow: hidden; background: var(--bg); color: var(--text); box-shadow: 0 0 0 8px #1a1510, 0 2px 8px rgba(40,25,5,.12), 0 24px 60px rgba(40,25,5,.25); display: flex; flex-direction: column; }
+.header { height: 56px; flex-shrink: 0; background: var(--header); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; padding: 0 16px; z-index: 5; }
+.header .ttl { font: 400 24px/1 'Bebas Neue', sans-serif; letter-spacing: .02em; }
+.phone-nav { display: flex; gap: 4px; margin-left: auto; }
+.phone-nav button { border: 1px solid var(--border); background: var(--card); color: var(--sub); border-radius: 6px; padding: 2px 7px; font-size: 11px; transition: transform .2s var(--spring); }
+.phone-nav button:hover { transform: translateY(-1px); } .phone-nav button:active { transform: scale(.95); }
+.phone-nav button[aria-current="page"] { color: var(--acc-text); background: var(--accent); border-color: var(--accent); }
+.content { flex: 1; overflow-y: auto; padding: 72px 16px 96px; }
+.fab { position: absolute; right: 20px; bottom: 24px; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--accent); color: var(--acc-text); font-size: 28px; box-shadow: var(--shadow-float); z-index: 6; transition: transform .2s var(--spring); }
+.fab:hover { transform: scale(1.05); } .fab:active { transform: scale(.95); }
+
+.ph-title { font: 400 30px/1 'Bebas Neue', sans-serif; margin: 0 0 12px; }
+.ph-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-card); padding: 14px; margin-bottom: 12px; }
+.ph-line { height: 10px; border-radius: 5px; background: var(--elevated); margin: 8px 0; }
+.ph-row { display: flex; justify-content: space-between; align-items: center; }
+.ph-sub { font-size: 12px; color: var(--sub); }
+
+.mono { font: 700 10px/1.4 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--sub); }
+.num { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; }
+.up { color: var(--win); } .down { color: var(--loss); } .even { color: var(--sub); }
+.pip { width: 18px; height: 18px; border-radius: 5px; display: inline-grid; place-items: center; font: 700 10px/1 'JetBrains Mono', monospace; flex-shrink: 0; }
+.pip.W { background: color-mix(in srgb, var(--win) 18%, transparent); color: var(--win); }
+.pip.L { background: color-mix(in srgb, var(--loss) 18%, transparent); color: var(--loss); }
+.pip.T { background: color-mix(in srgb, var(--sub) 18%, transparent); color: var(--sub); }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulse 1.6s ease-in-out infinite; flex-shrink: 0; }
+@keyframes pulse { 50% { opacity: .3; transform: scale(.8); } }
+
+/* ---------- the pill ---------- */
+.pill { position: absolute; left: 50%; top: 66px; z-index: 8; transform: translateX(-50%); border: 0; padding: 0; background: var(--pill-bg); color: var(--pill-text); border-radius: 22px; box-shadow: var(--shadow-float); transition: transform .35s var(--spring), opacity .25s; min-width: 270px; text-align: left; }
+.theme-cosmic .pill { box-shadow: 0 0 0 1px rgba(0,212,255,.35), 0 8px 24px rgba(0,212,255,.18); }
+.pill:hover { transform: translateX(-50%) translateY(-1px); }
+.pill:active { transform: translateX(-50%) scale(.97); }
+.pill.hidden { opacity: 0; transform: translateX(-50%) translateY(-24px) scale(.8); pointer-events: none; }
+.pill.pop { animation: pillpop .6s var(--spring); }
+@keyframes pillpop { 0% { transform: translateX(-50%) translateY(-24px) scale(.8); opacity: 0; } 100% { transform: translateX(-50%); opacity: 1; } }
+.pill-inner { display: grid; align-items: center; padding: 8px 14px 8px 12px; }
+.pill-face { grid-area: 1 / 1; transition: opacity .3s ease, transform .35s var(--spring); }
+.pill-face.off { opacity: 0; transform: translateY(6px); pointer-events: none; }
+.pill-top { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.pill-top .num { font-size: 16px; }
+.pill .sep { width: 1px; height: 16px; background: rgba(255,255,255,.2); }
+.pill .p-up { color: var(--pill-up); } .pill .p-down { color: var(--pill-down); } .pill .p-even { opacity: .7; }
+.pill-stats { display: flex; gap: 12px; margin-top: 3px; font: 500 10px/1.3 'JetBrains Mono', monospace; letter-spacing: .04em; opacity: .85; white-space: nowrap; }
+.pill-stats b { font-weight: 700; }
+.pill-stats .lab { opacity: .6; margin-right: 3px; }
+.pill .badge { position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
+.flash-kicker { font: 700 9px/1.3 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+.flash-main { font: 700 16px/1.3 'Space Grotesk', sans-serif; white-space: nowrap; }
+
+/* ---------- bottom sheet ---------- */
+.scrim { position: absolute; inset: 0; background: rgba(5,4,2,.45); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+.scrim.show { opacity: 1; pointer-events: auto; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; z-index: 21; background: var(--card); border-radius: 22px 22px 0 0; box-shadow: var(--shadow-float); display: flex; flex-direction: column; transform: translateY(105%); transition: transform .45s var(--spring); }
+.sheet.show { transform: none; }
+.sheet-grab { width: 40px; height: 4px; border-radius: 2px; background: var(--border); margin: 8px auto 0; }
+.sheet-head { padding: 8px 16px 0; }
+.sheet-head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.headline { font: 400 32px/1 'Bebas Neue', sans-serif; letter-spacing: -.01em; margin: 4px 0 0; }
+.close { border: 0; background: var(--elevated); color: var(--sub); width: 30px; height: 30px; border-radius: 50%; font-size: 16px; line-height: 1; flex-shrink: 0; transition: transform .2s var(--spring); }
+.close:hover { transform: scale(1.08); } .close:active { transform: scale(.94); }
+.opp-tabs, .view-tabs { display: flex; gap: 6px; margin-top: 10px; }
+.opp-tabs button { border: 1px solid var(--border); background: var(--elevated); color: var(--sub); border-radius: 999px; padding: 3px 10px; font-size: 12px; transition: transform .2s var(--spring); }
+.opp-tabs button:hover { transform: translateY(-1px); }
+.opp-tabs button[aria-pressed="true"] { background: var(--text); color: var(--card); border-color: var(--text); }
+.view-tabs { border-bottom: 1px solid var(--border); gap: 0; }
+.view-tabs button { border: 0; background: none; padding: 8px 12px; font-size: 13px; font-weight: 600; color: var(--sub); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.view-tabs button:hover { color: var(--text); }
+.view-tabs button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.sheet-body { overflow-y: auto; padding: 14px 16px 24px; }
+
+.worm { width: 100%; height: auto; display: block; }
+.worm .zero { stroke: var(--border); stroke-dasharray: 3 3; }
+.worm .bar-up { fill: color-mix(in srgb, var(--win) 30%, transparent); }
+.worm .bar-down { fill: color-mix(in srgb, var(--loss) 30%, transparent); }
+.worm .line { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.worm .dot { fill: var(--card); stroke: var(--text); stroke-width: 2; }
+.worm text { font: 500 14px 'JetBrains Mono', monospace; fill: var(--sub); }
+.worm .lbl { font: 700 18px 'Space Grotesk', sans-serif; fill: var(--text); }
+.legend { display: flex; gap: 14px; font-size: 11px; color: var(--sub); margin: 4px 0 12px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.games-list { display: flex; flex-direction: column; gap: 6px; }
+.gl-row { display: grid; grid-template-columns: 34px 18px 1fr auto; align-items: center; gap: 8px; background: var(--elevated); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+.gl-row .by { font-size: 10px; color: var(--sub); }
+.games-list.compact { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.games-list.compact .gl-row { grid-template-columns: 30px 1fr auto; gap: 4px; padding: 4px 8px; font-size: 12px; }
+.games-list.compact .gl-row .num { font-size: 12px; }
+.pill-status { font: 500 11px/1.4 Inter, sans-serif; color: var(--chrome-sub); text-align: center; min-height: 16px; }
+.empty-note { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); font-size: 11px; color: var(--sub); background: var(--card); border: 1px dashed var(--border); border-radius: 999px; padding: 4px 12px; white-space: nowrap; z-index: 8; }
+.callout { margin-top: 12px; font-size: 13px; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 9%, transparent); border-left: 3px solid var(--accent); }
+
+.stat-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.stat-table th { padding: 0 4px 6px; text-align: right; }
+.stat-table th:first-child { text-align: left; }
+.stat-table td { padding: 7px 4px; border-top: 1px solid var(--border); text-align: right; vertical-align: top; }
+.stat-table td:first-child { text-align: left; color: var(--sub); }
+.stat-table .val { font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--sub); }
+.stat-table .val.best { font-weight: 700; color: var(--text); }
+.stat-table .val.best::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: 2px; }
+.stat-table .pg { display: block; font-size: 11px; font-weight: 500; color: var(--sub); }
+.series-row { margin-top: 14px; }
+.series-row .who { font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+.series-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.series-chips span { font: 700 12px/1 'Space Grotesk', sans-serif; padding: 5px 7px; border-radius: 6px; background: var(--elevated); }
+.series-chips span.hi { background: color-mix(in srgb, var(--win) 18%, transparent); color: var(--win); }
+.series-chips span.lo { background: color-mix(in srgb, var(--loss) 14%, transparent); color: var(--loss); }
+.foot { font-size: 11px; color: var(--sub); margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="panel">
+  <h1>VS Tracker Pill</h1>
+  <p class="lede">The lead tracker now lives inside the floating pill. Both bowlers get it: the person who submits and their opponent. Press the submit button to post the next game. The submitter alternates between Andy and Mike, and both phones update. Tap a pill to open the full tracker and the session stats. The <b>Sun Dec 20</b> scenario replays Andy vs Patrick's 18-game night. Andy's first 12 scores come from the lane-screen photo and everything else is mock data. Change <b>Now</b> to see the pill mid-session, the next day, and hidden once 24 hours have passed. The 3 games from Dec 13 in that data never appear in the session.</p>
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Scenario">
+      <button data-scenario="live" aria-pressed="true">Live demo · Andy vs Mike</button>
+      <button data-scenario="sunday" aria-pressed="false">Sun Dec 20 · Andy vs Patrick (18)</button>
+    </div>
+  </div>
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Clock" id="clockSeg" hidden></div>
+    <button class="btn" id="submitBtn"></button>
+    <button class="btn ghost" id="resetBtn">Reset night</button>
+    <div class="seg" role="group" aria-label="Theme">
+      <button data-theme="classic" aria-pressed="true">Classic Lanes</button>
+      <button data-theme="cosmic" aria-pressed="false">Cosmic</button>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note"><h3>Pill behavior</h3><ul>
+      <li>Shows on every page whenever you have a VS game in the last 24 hours</li>
+      <li>Covers the whole session: the latest game plus every earlier game with no gap longer than 3 hours, even past midnight</li>
+      <li>A new result briefly replaces the pill text with that game's scores, then goes back to the standings</li>
+      <li>The opponent gets a red unread dot until they open it</li>
+    </ul></div>
+    <div class="note"><h3>Opponent delivery</h3><ul>
+      <li>Load the last 48h of matches in <code>Layout.jsx</code>, so a long session that started before the 24h window still comes back whole and subscribe to Supabase realtime on <code>vs_matches</code> filtered to <code>opponent_id = me</code></li>
+      <li>Opponents can already read those rows, so the existing access rules should cover this</li>
+      <li>When the app is reopened, the pill reloads from those rows</li>
+    </ul></div>
+    <div class="note"><h3>Stats from the lane screen</h3><ul>
+      <li>Included: session average, total pinfall, games, high and low, first-ball average, strikes, spares, opens, splits, split conversions, gutters, and the list of game scores</li>
+      <li>Left out: ball speed and fouls. Your frame data doesn't record either</li>
+    </ul></div>
+  </div>
+</div>
+
+<div class="stage" id="stage"></div>
+
+<script>
+const PEOPLE = {
+  andy: { name: 'Andy G.', color: '#cc1507' },
+  mike: { name: 'Mike R.', color: '#1a60a8' },
+  jen:  { name: 'Jen K.',  color: '#8a4bd1' },
+  patrick: { name: 'Patrick S.', color: '#1a6b2e' },
+}
+// Per-player per-game stats, as computeStats / firstBalls would produce them from frames.
+const st = (score, strikes, spares, opens, splits, conv, gutters, fb) => ({ score, strikes, spares, opens, splits, conv, gutters, fb })
+const SEED = [
+  { by: 'andy', s: { andy: st(212, 5, 4, 1, 0, 0, 0, 8.9), mike: st(189, 3, 5, 2, 1, 0, 1, 8.2) } },
+  { by: 'jen',  s: { andy: st(168, 2, 5, 3, 1, 0, 1, 8.0), jen:  st(181, 3, 4, 3, 0, 0, 0, 8.3) } },
+  { by: 'mike', s: { andy: st(178, 2, 6, 2, 1, 1, 0, 8.4), mike: st(204, 4, 5, 1, 0, 0, 0, 8.8) } },
+]
+const QUEUE = [
+  { by: 'andy', s: { andy: st(225, 6, 3, 1, 0, 0, 0, 9.2), mike: st(198, 4, 3, 3, 1, 0, 1, 8.4) } },
+  { by: 'mike', s: { andy: st(191, 3, 5, 2, 1, 0, 0, 8.5), mike: st(236, 7, 3, 0, 0, 0, 0, 9.4) } },
+  { by: 'andy', s: { andy: st(247, 8, 2, 0, 0, 0, 0, 9.5), mike: st(213, 5, 4, 1, 1, 1, 0, 8.9) } },
+  { by: 'mike', s: { andy: st(203, 4, 5, 1, 0, 0, 0, 8.8), mike: st(203, 4, 4, 2, 1, 0, 1, 8.6) } },
+]
+const LIVE_START = new Date(2026, 11, 23, 19, 0)
+const MIN = 60 * 1000, HOUR = 60 * MIN
+
+// Sunday Dec 20: Andy vs Patrick, 18 games. Andy's first 12 are the scores on the lane-screen photo; the rest are mock.
+const ANDY_SUN = [234, 279, 216, 232, 217, 172, 214, 178, 181, 221, 209, 192, 228, 196, 241, 205, 188, 219]
+const PAT_SUN  = [201, 188, 245, 197, 224, 210, 183, 236, 199, 207, 176, 228, 214, 192, 203, 231, 185, 212]
+// Deterministic, plausible frame stats for a score (stand-in for computeStats on real frames).
+function mockStats(score, seed) {
+  const r = n => { const x = Math.sin(seed * 9301 + n * 49297) * 233280; return x - Math.floor(x) }
+  const strikes = Math.max(1, Math.min(11, Math.round((score - 110) / 18)))
+  const opens = Math.max(0, Math.min(5, Math.round((235 - score) / 22)))
+  const splits = r(1) < .35 ? 1 : 0
+  return st(score, strikes, Math.max(0, 10 - strikes - opens), opens, splits, splits && r(2) < .25 ? 1 : 0, r(3) < .3 ? 1 : 0,
+    Math.min(9.8, Math.round((7.6 + (score - 150) / 70) * 10) / 10))
+}
+const SUN_START = new Date(2026, 11, 20, 18, 30)
+const PREV_SUN_START = new Date(2026, 11, 13, 18, 30)
+const PATRICK_GAMES = [
+  // A week earlier: must NOT appear in this session.
+  ...[[198, 205], [221, 190], [187, 214]].map(([a, p], i) => ({ at: new Date(+PREV_SUN_START + i * 14 * MIN), by: 'patrick', s: { andy: mockStats(a, 100 + i), patrick: mockStats(p, 200 + i) } })),
+  ...ANDY_SUN.map((a, i) => ({ at: new Date(+SUN_START + i * 14 * MIN), by: i % 2 ? 'patrick' : 'andy', s: { andy: mockStats(a, i + 1), patrick: mockStats(PAT_SUN[i], i + 51) } })),
+]
+const LAST_SUN = PATRICK_GAMES.at(-1).at
+const CLOCKS = [
+  { label: 'Sun 8:20 PM', sub: 'mid-session', at: new Date(2026, 11, 20, 20, 20) },
+  { label: 'Sun 10:45 PM', sub: 'all 18 in', at: new Date(2026, 11, 20, 22, 45) },
+  { label: 'Mon 7:00 PM', sub: 'next day, <24h', at: new Date(2026, 11, 21, 19, 0) },
+  { label: 'Mon 11:00 PM', sub: '>24h', at: new Date(2026, 11, 21, 23, 0) },
+]
+
+const SESSION_GAP = 3 * HOUR
+const PAGES = { 'my-games': 'My Games', 'vs-matches': 'VS Matches', 'stats': 'Stats' }
+
+let scenario = 'live', clock = 1, VIEWERS, games, q, phones
+const now = () => scenario === 'live' ? new Date(+games.at(-1).at + 2 * MIN) : CLOCKS[clock].at
+function reset() {
+  Object.values(phones ?? {}).forEach(p => clearTimeout(p.timer))
+  if (scenario === 'live') {
+    VIEWERS = ['andy', 'mike']
+    games = SEED.map((g, i) => ({ ...g, at: new Date(+LIVE_START + i * 15 * MIN) }))
+  } else {
+    VIEWERS = ['andy', 'patrick']
+    games = PATRICK_GAMES.map(g => ({ ...g }))
+  }
+  q = 0
+  phones = Object.fromEntries(VIEWERS.map(v => [v, { page: v === 'andy' ? 'my-games' : 'stats', open: false, tab: 'lead', opp: null, unseen: false, flash: null, pop: false }]))
+}
+
+// The pill's rule: show if the viewer has any VS game in the last 24h. The session is that latest
+// game plus every earlier one chained with gaps of at most SESSION_GAP, so a night that runs past
+// midnight stays one session and last week's games never leak in.
+function sessionGames(v) {
+  const t = +now()
+  const mine = games.map((g, idx) => ({ ...g, idx })).filter(g => g.s[v] && +g.at <= t)
+  if (!mine.length || t - +mine.at(-1).at > 24 * HOUR) return []
+  let i = mine.length - 1
+  while (i > 0 && +mine[i].at - +mine[i - 1].at <= SESSION_GAP) i--
+  return mine.slice(i)
+}
+function sessionLabel(v) {
+  const s = sessionGames(v)
+  if (!s.length) return ''
+  const start = s[0].at, n = now()
+  return start.toDateString() === n.toDateString() ? 'Tonight' : start.toLocaleDateString([], { weekday: 'long' }) + "'s session"
+}
+const isLive = v => { const s = sessionGames(v); return s.length && +now() - +s.at(-1).at < HOUR }
+
+const first = id => PEOPLE[id].name.split(' ')[0]
+const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n)
+const cls = n => n > 0 ? 'up' : n < 0 ? 'down' : 'even'
+const res = (a, b) => a > b ? 'W' : a < b ? 'L' : 'T'
+
+// Everything from one viewer's perspective, grouped by opponent, most recent first.
+function standings(v) {
+  const by = {}
+  sessionGames(v).forEach(g => {
+    const idx = g.idx
+    const o = Object.keys(g.s).find(k => k !== v)
+    const b = by[o] ??= { opp: o, w: 0, l: 0, t: 0, diff: 0, games: [] }
+    const me = g.s[v], them = g.s[o], r = res(me.score, them.score)
+    if (r === 'W') b.w++; else if (r === 'L') b.l++; else b.t++
+    b.diff += me.score - them.score
+    b.games.push({ idx, me, them, r, by: g.by })
+  })
+  return Object.values(by).sort((a, b) => b.games.at(-1).idx - a.games.at(-1).idx)
+}
+const rec = s => `${s.w}–${s.l}${s.t ? '–' + s.t : ''}`
+function agg(list) {
+  const n = list.length, scores = list.map(x => x.score)
+  const sum = k => list.reduce((t, x) => t + x[k], 0)
+  return {
+    games: n, total: sum('score'), avg: Math.round(sum('score') / n), high: Math.max(...scores), low: Math.min(...scores),
+    fb: Math.round(sum('fb') / n * 10) / 10, strikes: sum('strikes'), spares: sum('spares'), opens: sum('opens'),
+    splits: sum('splits'), conv: sum('conv'), gutters: sum('gutters'), scores,
+  }
+}
+
+/* ---------- pill ---------- */
+function pillHTML(v, p) {
+  const all = standings(v)
+  if (!all.length) return ''
+  const s = all[0]
+  const mine = agg(s.games.map(g => g.me)), theirs = agg(s.games.map(g => g.them))
+  const arrow = s.diff > 0 ? '▲' : s.diff < 0 ? '▼' : '='
+  const pc = s.diff > 0 ? 'p-up' : s.diff < 0 ? 'p-down' : 'p-even'
+  const standing = `
+    <div class="pill-top">
+      ${isLive(v) ? '<span class="live-dot"></span>' : ''}
+      <span style="font-size:12px;opacity:.8">vs ${first(s.opp)}</span>
+      <span class="num">${rec(s)}</span>
+      <span class="sep"></span>
+      <span class="num ${pc}">${arrow} ${Math.abs(s.diff)}</span>
+      ${all.length > 1 ? `<span style="font-size:11px;opacity:.6">+${all.length - 1} more</span>` : ''}
+    </div>
+    <div class="pill-stats">
+      <span><span class="lab">AVG</span><b>${mine.avg}</b>·${theirs.avg}</span>
+      <span><span class="lab">X</span><b>${mine.strikes}</b>·${theirs.strikes}</span>
+      <span><span class="lab">OPEN</span><b>${mine.opens}</b>·${theirs.opens}</span>
+      <span><span class="lab">1ST</span><b>${mine.fb}</b>·${theirs.fb}</span>
+    </div>`
+  let flash = ''
+  if (p.flash) {
+    const f = p.flash
+    flash = `<div class="flash-kicker">${f.kicker}</div><div class="flash-main"><span class="${f.r === 'W' ? 'p-up' : f.r === 'L' ? 'p-down' : 'p-even'}">${f.r === 'W' ? 'Won' : f.r === 'L' ? 'Lost' : 'Tied'}</span> ${f.me}–${f.them} · now ${f.rec}</div>`
+  }
+  return `<button class="pill ${p.pop ? 'pop' : ''}" data-pill="${v}" aria-label="Tonight's VS standings — open tracker">
+    <span class="pill-inner">
+      <span class="pill-face ${p.flash ? 'off' : ''}">${standing}</span>
+      <span class="pill-face ${p.flash ? '' : 'off'}">${flash}</span>
+    </span>
+    ${p.unseen ? '<span class="badge" aria-label="New result"></span>' : ''}
+  </button>`
+}
+
+/* ---------- sheet ---------- */
+function worm(s) {
+  const W = 520, H = 190, padL = 44, padR = 48, padT = 16, padB = 28
+  let run = 0
+  const pts = [{ x: 0, v: 0 }, ...s.games.map((g, i) => ({ x: i + 1, v: (run += g.me.score - g.them.score), d: g.me.score - g.them.score }))]
+  const maxAbs = Math.ceil(Math.max(40, ...pts.map(p => Math.abs(p.v)), ...pts.map(p => Math.abs(p.d ?? 0))) / 20) * 20
+  const n = Math.max(pts.length - 1, 3)
+  const X = i => padL + (i / n) * (W - padL - padR)
+  const Y = v => padT + (1 - (v + maxAbs) / (2 * maxAbs)) * (H - padT - padB)
+  const bw = Math.min(30, (W - padL - padR) / n * .6)
+  const step = n > 12 ? 3 : n > 8 ? 2 : 1
+  const showX = x => x % step === 0 || x === 1 || x === pts.length - 1
+  const bars = pts.slice(1).map(p => `<rect class="${p.d >= 0 ? 'bar-up' : 'bar-down'}" x="${X(p.x) - bw / 2}" y="${Math.min(Y(0), Y(p.d))}" width="${bw}" height="${Math.max(1, Math.abs(Y(p.d) - Y(0)))}" rx="3"/>`).join('')
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.x)},${Y(p.v)}`).join(' ')
+  const dots = pts.slice(1).map(p => `<circle class="dot" cx="${X(p.x)}" cy="${Y(p.v)}" r="${n > 12 ? 3 : 4}"/>`).join('')
+  const last = pts.at(-1)
+  return `<svg class="worm" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative pin differential by game">
+    <line class="zero" x1="${padL}" x2="${W - padR}" y1="${Y(0)}" y2="${Y(0)}"/>
+    <text x="${padL - 6}" y="${Y(maxAbs) + 4}" text-anchor="end">+${maxAbs}</text>
+    <text x="${padL - 6}" y="${Y(0) + 4}" text-anchor="end">0</text>
+    <text x="${padL - 6}" y="${Y(-maxAbs) + 4}" text-anchor="end">−${maxAbs}</text>
+    ${bars}<path class="line" d="${path}"/>${dots}
+    <text class="lbl" x="${X(last.x) + 8}" y="${Y(last.v) + 6}">${signed(last.v)}</text>
+    ${pts.slice(1).filter(p => showX(p.x)).map(p => `<text x="${X(p.x)}" y="${H - 6}" text-anchor="middle">G${p.x}</text>`).join('')}
+  </svg>`
+}
+function leadTab(v, s) {
+  const o = first(s.opp)
+  const callout = s.diff === 0 ? 'Next game decides the pin lead.'
+    : s.diff > 0 ? `${o} needs to win the next game by <b>${s.diff + 1}+</b> to take the pin lead.`
+    : `You need to win the next game by <b>${-s.diff + 1}+</b> to take the pin lead.`
+  return `${worm(s)}
+    <div class="legend"><span><i style="background:color-mix(in srgb,var(--win) 30%,transparent)"></i>Won game by</span><span><i style="background:color-mix(in srgb,var(--loss) 30%,transparent)"></i>Lost game by</span><span><i style="background:var(--text);height:3px;vertical-align:2px"></i>Running diff</span></div>
+    ${s.games.length > 8 ? `<div class="games-list compact">
+      ${s.games.map((g, i) => `<div class="gl-row"><span class="mono">G${i + 1}</span><span class="num">${g.me.score}<span style="color:var(--sub);font-weight:500">–</span>${g.them.score}</span><span class="num ${cls(g.me.score - g.them.score)}" style="font-size:12px">${signed(g.me.score - g.them.score)}</span></div>`).join('')}
+    </div>` : `<div class="games-list">
+      ${s.games.map((g, i) => `<div class="gl-row"><span class="mono">G${i + 1}</span><span class="pip ${g.r}">${g.r}</span><span><span class="num">${g.me.score} <span style="color:var(--sub);font-weight:500">–</span> ${g.them.score}</span> <span class="by">· posted by ${g.by === v ? 'you' : first(g.by)}</span></span><span class="num ${cls(g.me.score - g.them.score)}" style="font-size:12px">${signed(g.me.score - g.them.score)}</span></div>`).join('')}
+    </div>`}
+    <div class="callout">${callout}</div>`
+}
+function statsTab(v, s) {
+  const a = agg(s.games.map(g => g.me)), b = agg(s.games.map(g => g.them))
+  // [label, mine, theirs, compare key, higherIsBetter, formatter]
+  const per = x => `<span class="pg">${(x / a.games).toFixed(1)} / game</span>`
+  const rows = [
+    ['Session average', a.avg, b.avg, 'avg', true],
+    ['Total pinfall', a.total, b.total, 'total', true],
+    ['Games', a.games, b.games, null],
+    ['Highest score', a.high, b.high, 'high', true],
+    ['Lowest score', a.low, b.low, 'low', true],
+    ['First ball avg', a.fb.toFixed(1), b.fb.toFixed(1), 'fb', true],
+    ['Strikes', a.strikes + per(a.strikes), b.strikes + per(b.strikes), 'strikes', true],
+    ['Spares', a.spares + per(a.spares), b.spares + per(b.spares), 'spares', true],
+    ['Open frames', a.opens + per(a.opens), b.opens + per(b.opens), 'opens', false],
+    ['Splits', a.splits, b.splits, 'splits', false],
+    ['Split conversion', `${a.conv}/${a.splits}`, `${b.conv}/${b.splits}`, 'conv', true],
+    ['Gutters', a.gutters, b.gutters, 'gutters', false],
+  ]
+  const best = (key, hi, mine) => {
+    if (!key || a[key] === b[key]) return ''
+    return (hi ? a[key] > b[key] : a[key] < b[key]) === mine ? 'best' : ''
+  }
+  const chips = (list) => {
+    const hi = Math.max(...list), lo = Math.min(...list)
+    return list.map(x => `<span class="${list.length > 1 && x === hi ? 'hi' : list.length > 1 && x === lo ? 'lo' : ''}">${x}</span>`).join('')
+  }
+  return `<table class="stat-table">
+      <thead><tr><th></th><th class="mono">You</th><th class="mono">${first(s.opp)}</th></tr></thead>
+      <tbody>${rows.map(([l, m, t, k, hi]) => `<tr><td>${l}</td><td><span class="val ${best(k, hi, true)}">${m}</span></td><td><span class="val ${best(k, hi, false)}">${t}</span></td></tr>`).join('')}</tbody>
+    </table>
+    <div class="series-row">
+      <div class="mono" style="margin-bottom:6px">This session's games</div>
+      <div class="who">You</div><div class="series-chips">${chips(a.scores)}</div>
+      <div class="who">${PEOPLE[s.opp].name}</div><div class="series-chips">${chips(b.scores)}</div>
+    </div>
+    <p class="foot">The dot marks the better number in each row. Stats count only this session's games against ${first(s.opp)}.</p>`
+}
+function sheetHTML(v, p) {
+  const all = standings(v)
+  if (!all.length) return ''
+  const s = all.find(x => x.opp === p.opp) || all[0]
+  const o = first(s.opp)
+  const headline = s.diff > 0 ? `You're up ${s.diff} pins` : s.diff < 0 ? `${o} is up ${-s.diff} pins` : 'Dead even on pins'
+  const gl = s.w > s.l ? `You lead ${rec(s)}` : s.w < s.l ? `${o} leads ${s.l}–${s.w}${s.t ? '–' + s.t : ''}` : `Tied ${rec(s)}`
+  const myTotal = s.games.reduce((t, g) => t + g.me.score, 0), theirTotal = s.games.reduce((t, g) => t + g.them.score, 0)
+  return `
+    <div class="scrim ${p.open ? 'show' : ''}" data-close="${v}"></div>
+    <section class="sheet ${p.open ? 'show' : ''}" role="dialog" aria-label="Tonight's VS tracker" aria-hidden="${!p.open}">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head">
+        <div class="sheet-head-row">
+          <div>
+            <div style="display:flex;align-items:center;gap:6px">${isLive(v) ? '<span class="live-dot"></span>' : ''}<span class="mono">${sessionLabel(v)} · vs ${PEOPLE[s.opp].name}</span></div>
+            <h2 class="headline ${cls(s.diff)}">${headline}</h2>
+            <div style="font-size:13px;color:var(--sub)">${gl} in games · ${myTotal} – ${theirTotal} total</div>
+          </div>
+          <button class="close" data-close="${v}" aria-label="Close">✕</button>
+        </div>
+        ${all.length > 1 ? `<div class="opp-tabs">${all.map(x => `<button data-opp="${v}:${x.opp}" aria-pressed="${x.opp === s.opp}">${first(x.opp)} ${rec(x)}</button>`).join('')}</div>` : ''}
+        <div class="view-tabs">
+          <button data-tab="${v}:lead" aria-pressed="${p.tab === 'lead'}">Lead</button>
+          <button data-tab="${v}:stats" aria-pressed="${p.tab === 'stats'}">Session stats</button>
+        </div>
+      </div>
+      <div class="sheet-body">${p.tab === 'lead' ? leadTab(v, s) : statsTab(v, s)}</div>
+    </section>`
+}
+
+/* ---------- page placeholders ---------- */
+function pageBody(page) {
+  if (page === 'my-games') return `<h2 class="ph-title">Recent games</h2>${[225, 212, 191, 178].map((s, i) => `<div class="ph-card"><div class="ph-row"><div><div class="num" style="font-size:22px;line-height:1">${s}</div><div class="ph-sub">Sun, ${['Dec 20', 'Dec 13', 'Dec 6', 'Nov 29'][i]} · House shot</div></div><div style="width:40%"><div class="ph-line"></div><div class="ph-line" style="width:70%"></div></div></div></div>`).join('')}`
+  if (page === 'vs-matches') return `<h2 class="ph-title">VS Matches</h2>${[1, 2, 3, 4].map(() => `<div class="ph-card"><div class="ph-line" style="width:50%"></div><div class="ph-line"></div></div>`).join('')}`
+  return `<h2 class="ph-title">Stats</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${['Average', 'High', 'Strike %', 'Spare %'].map(l => `<div class="ph-card" style="text-align:center"><div class="mono">${l}</div><div class="num" style="font-size:22px;margin-top:6px">—</div></div>`).join('')}</div><div class="ph-card" style="height:200px"></div>`
+}
+
+/* ---------- render ---------- */
+function renderPhone(v) {
+  const p = phones[v]
+  const el = document.getElementById('phone-' + v)
+  el.innerHTML = `
+    <header class="header">
+      <span class="ttl">${PAGES[p.page]}</span>
+      <nav class="phone-nav">${Object.entries(PAGES).map(([k, l]) => `<button data-page="${v}:${k}" ${k === p.page ? 'aria-current="page"' : ''}>${l.split(' ')[0] === 'My' ? 'Games' : l.split(' ')[0]}</button>`).join('')}</nav>
+    </header>
+    <div class="content">${pageBody(p.page)}</div>
+    <button class="fab" aria-label="Upload game">+</button>
+    ${sessionGames(v).length ? pillHTML(v, p) + sheetHTML(v, p) : '<div class="empty-note">No VS game in the last 24h · pill hidden</div>'}`
+  p.pop = false
+  const sg = sessionGames(v)
+  const last = games.filter(g => g.s[v] && +g.at <= +now()).at(-1)
+  const ago = last ? (+now() - +last.at) / HOUR : null
+  document.getElementById('status-' + v).textContent = sg.length
+    ? `Pill on · ${sg.length} game${sg.length > 1 ? 's' : ''} in session · last game ${ago < 1 ? Math.round(ago * 60) + 'm' : ago.toFixed(1) + 'h'} ago`
+    : last ? `Pill hidden · last VS game ${ago.toFixed(1)}h ago` : 'Pill hidden · no VS games'
+}
+function render() {
+  document.getElementById('stage').innerHTML = VIEWERS.map(v => `
+    <div class="device"><div class="device-label">${first(v)}'s phone</div><div class="pill-status" id="status-${v}"></div><div class="phone" id="phone-${v}"></div></div>`).join('')
+  VIEWERS.forEach(renderPhone)
+  const cs = document.getElementById('clockSeg')
+  cs.hidden = scenario === 'live'
+  cs.innerHTML = '<button disabled style="cursor:default;background:#efe4c9">Now:</button>' +
+    CLOCKS.map((c, i) => `<button data-clock="${i}" aria-pressed="${i === clock}">${c.label} <span style="opacity:.6">(${c.sub})</span></button>`).join('')
+  const next = QUEUE[q]
+  const b = document.getElementById('submitBtn')
+  b.hidden = scenario !== 'live'
+  if (scenario !== 'live') return
+  b.disabled = !next
+  b.textContent = next ? `${first(next.by)} submits game ${standings('andy').find(s => s.opp === 'mike').games.length + 1} vs ${first(Object.keys(next.s).find(k => k !== next.by))} ▶` : 'Night over: reset to replay'
+}
+
+function submit() {
+  const g = QUEUE[q++]
+  if (!g) return
+  games.push({ ...g, at: new Date(+games.at(-1).at + 15 * MIN) })
+  Object.keys(g.s).forEach(v => {
+    const p = phones[v]
+    if (!p) return
+    const o = Object.keys(g.s).find(k => k !== v)
+    const s = standings(v).find(x => x.opp === o)
+    p.opp = o
+    p.pop = true
+    p.flash = {
+      kicker: g.by === v ? `Game ${s.games.length} saved` : `${first(g.by)} just posted game ${s.games.length}`,
+      me: g.s[v].score, them: g.s[o].score, r: res(g.s[v].score, g.s[o].score), rec: rec(s),
+    }
+    if (g.by === v) { p.page = 'my-games'; p.open = false } else p.unseen = true
+    clearTimeout(p.timer)
+    p.timer = setTimeout(() => { p.flash = null; renderPhone(v) }, 3500)
+  })
+  render()
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, .scrim')
+  if (!t) return
+  const d = t.dataset
+  if (t.id === 'submitBtn') submit()
+  else if (t.id === 'resetBtn') { reset(); render() }
+  else if (d.scenario) { scenario = d.scenario; document.querySelectorAll('[data-scenario]').forEach(b => b.setAttribute('aria-pressed', b === t)); reset(); render() }
+  else if (d.clock) { clock = +d.clock; VIEWERS.forEach(v => { phones[v].open = false }); render() }
+  else if (d.theme) { document.body.classList.toggle('theme-cosmic', d.theme === 'cosmic'); document.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-pressed', b === t)) }
+  else if (d.pill) { const p = phones[d.pill]; p.open = true; p.unseen = false; p.opp = standings(d.pill)[0].opp; renderPhone(d.pill) }
+  else if (d.close) { phones[d.close].open = false; renderPhone(d.close) }
+  else if (d.page) { const [v, pg] = d.page.split(':'); phones[v].page = pg; renderPhone(v) }
+  else if (d.tab) { const [v, tb] = d.tab.split(':'); phones[v].tab = tb; renderPhone(v) }
+  else if (d.opp) { const [v, o] = d.opp.split(':'); phones[v].opp = o; renderPhone(v) }
+})
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return
+  VIEWERS.forEach(v => { if (phones[v].open) { phones[v].open = false; renderPhone(v) } })
+})
+
+reset()
+render()
+</script>
+</body>
+</html>
