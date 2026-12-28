@@ -183,3 +183,126 @@ h1, h2, h3, .font-display {
 ::-webkit-scrollbar { width: 5px; }
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ─────────────────────────────────────────────
+   VS tracker pill + sheet
+   Always a dark pill, so it reads as "live" on either theme
+───────────────────────────────────────────── */
+:root {
+  --pill-bg: #0c0a07; --pill-text: #f2e8cf; --pill-up: #4ade80; --pill-down: #f87171;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.theme-cosmic { --pill-bg: #13134a; --pill-text: #ddefff; --pill-up: #00e676; --pill-down: #ff4569; }
+
+.vs-num { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vs-mono { font: 700 10px/1.4 'JetBrains Mono', monospace; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sub); }
+.vs-sub { font-size: 13px; color: var(--sub); }
+.vs-sheet .up { color: var(--win); }
+.vs-sheet .down { color: var(--loss); }
+.vs-sheet .even { color: var(--sub); }
+
+.vs-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; animation: vs-pulse 1.6s ease-in-out infinite; }
+@keyframes vs-pulse { 50% { opacity: 0.3; transform: scale(0.8); } }
+
+/* Phone: sits left of the 56px upload button. Desktop: bottom-right corner. */
+.vs-pill {
+  position: fixed; left: 12px; bottom: 24px; z-index: 30;
+  max-width: calc(100vw - 104px); min-height: 56px;
+  background: var(--pill-bg); color: var(--pill-text); border-radius: 28px;
+  box-shadow: var(--shadow-float); text-align: left; cursor: pointer;
+  transition: transform 350ms var(--spring); animation: vs-pill-in 600ms var(--spring) backwards;
+}
+.theme-cosmic .vs-pill { box-shadow: 0 0 0 1px rgba(0,212,255,.35), 0 8px 24px rgba(0,212,255,.18); }
+.vs-pill:hover { transform: translateY(-1px); }
+.vs-pill:active { transform: scale(0.97); }
+.vs-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes vs-pill-in { from { opacity: 0; transform: translateY(24px) scale(0.8); } }
+.vs-pill-inner { display: grid; align-items: center; padding: 6px 18px 6px 16px; overflow: hidden; border-radius: inherit; }
+.vs-pill-face { grid-area: 1 / 1; display: block; min-width: 0; transition: opacity 300ms ease, transform 350ms var(--spring); }
+.vs-pill-face.off { opacity: 0; transform: translateY(6px); }
+.vs-pill .up { color: var(--pill-up); }
+.vs-pill .down { color: var(--pill-down); }
+.vs-pill .even { opacity: 0.7; }
+.vs-pill-top { display: flex; align-items: center; gap: 8px; white-space: nowrap; line-height: 1.4; }
+.vs-pill-top .vs-num { font-size: 16px; }
+.vs-pill-opp { font-size: 12px; opacity: 0.8; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vs-pill-sep { width: 1px; height: 16px; background: rgba(255,255,255,.2); flex-shrink: 0; }
+.vs-pill-more { font-size: 11px; opacity: 0.6; }
+.vs-pill-stats { display: flex; gap: 10px; margin-top: 2px; font: 500 10px/1.3 'JetBrains Mono', monospace; white-space: nowrap; opacity: 0.85; }
+.vs-pill-stats b { font-weight: 700; }
+.vs-pill-stats .lab { opacity: 0.6; margin-right: 3px; }
+.vs-pill-stats .vs-pill-wide { display: none; }
+.vs-pill-badge { position: absolute; top: 0; right: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
+.vs-flash-kicker { display: block; font: 700 9px/1.3 'JetBrains Mono', monospace; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; white-space: nowrap; }
+.vs-flash-main { display: block; font: 700 15px/1.4 'Space Grotesk', sans-serif; white-space: nowrap; }
+@media (min-width: 768px) {
+  .vs-pill { left: auto; right: 24px; max-width: none; }
+  .vs-pill-stats .vs-pill-wide { display: inline; }
+}
+
+.vs-sheet {
+  width: 100%; max-width: 28rem; max-height: 88vh; display: flex; flex-direction: column;
+  background: var(--card); color: var(--text); border: 1px solid var(--border);
+  border-radius: 22px 22px 0 0; box-shadow: var(--shadow-float);
+}
+@media (min-width: 640px) { .vs-sheet { border-radius: 22px; } }
+.vs-sheet button { cursor: pointer; }
+.vs-sheet button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vs-sheet-head { padding: 16px 16px 0; }
+.vs-sheet-body { overflow-y: auto; padding: 14px 16px 24px; }
+.vs-headline { font-size: 32px; line-height: 1; margin-top: 4px; }
+.vs-close { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; background: var(--elevated); color: var(--sub); line-height: 1; transition: transform 200ms var(--spring); }
+.vs-close:hover { transform: scale(1.08); }
+.vs-close:active { transform: scale(0.94); }
+.vs-opp-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.vs-opp-tabs button { border: 1px solid var(--border); background: var(--elevated); color: var(--sub); border-radius: 999px; padding: 3px 10px; font-size: 12px; transition: transform 200ms var(--spring); }
+.vs-opp-tabs button:hover { transform: translateY(-1px); }
+.vs-opp-tabs button:active { transform: scale(0.96); }
+.vs-opp-tabs button[aria-pressed="true"] { background: var(--text); color: var(--card); border-color: var(--text); }
+.vs-view-tabs { display: flex; margin-top: 10px; border-bottom: 1px solid var(--border); }
+.vs-view-tabs button { padding: 8px 12px; margin-bottom: -1px; font-size: 13px; font-weight: 600; color: var(--sub); border-bottom: 2px solid transparent; }
+.vs-view-tabs button:hover { color: var(--text); }
+.vs-view-tabs button:active { opacity: 0.6; }
+.vs-view-tabs button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--accent); }
+
+.vs-lead-chart { width: 100%; height: auto; display: block; }
+.vs-lead-chart .zero { stroke: var(--border); stroke-dasharray: 3 3; }
+.vs-lead-chart .bar-up { fill: color-mix(in srgb, var(--win) 30%, transparent); }
+.vs-lead-chart .bar-down { fill: color-mix(in srgb, var(--loss) 30%, transparent); }
+.vs-lead-chart .line { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.vs-lead-chart .dot { fill: var(--card); stroke: var(--text); stroke-width: 2; }
+.vs-lead-chart text { font: 500 14px 'JetBrains Mono', monospace; fill: var(--sub); }
+.vs-lead-chart .lbl { font: 700 18px 'Space Grotesk', sans-serif; fill: var(--text); }
+.vs-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0 12px; font-size: 11px; color: var(--sub); }
+.vs-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.vs-legend .won { background: color-mix(in srgb, var(--win) 30%, transparent); }
+.vs-legend .lost { background: color-mix(in srgb, var(--loss) 30%, transparent); }
+.vs-legend .run { height: 3px; vertical-align: 2px; background: var(--text); }
+
+.vs-games { display: flex; flex-direction: column; gap: 6px; }
+.vs-game-row { display: grid; grid-template-columns: 30px 18px 1fr auto; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: var(--elevated); font-size: 13px; }
+.vs-game-row .dash { margin: 0 3px; color: var(--sub); font-weight: 500; }
+.vs-game-row .by { font-size: 11px; color: var(--sub); }
+.vs-games.compact { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.vs-games.compact .vs-game-row { grid-template-columns: 28px 1fr auto; gap: 4px; padding: 4px 8px; font-size: 12px; }
+.vs-pip { width: 18px; height: 18px; border-radius: 5px; display: inline-grid; place-items: center; font: 700 10px/1 'JetBrains Mono', monospace; background: color-mix(in srgb, currentColor 18%, transparent); }
+.vs-callout { margin-top: 12px; padding: 8px 12px; border-radius: 8px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); font-size: 13px; }
+
+.vs-stat-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.vs-stat-table th { padding: 0 4px 6px; text-align: right; }
+.vs-stat-table td { padding: 6px 4px; border-top: 1px solid var(--border); text-align: right; vertical-align: top; }
+.vs-stat-table td:first-child { text-align: left; color: var(--sub); }
+.vs-stat-table .val { font-family: 'Space Grotesk', sans-serif; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--sub); }
+.vs-stat-table .val.best { font-weight: 700; color: var(--text); }
+.vs-stat-table .val.best::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--accent); vertical-align: 2px; }
+.vs-stat-table .pg { display: block; font-size: 11px; color: var(--sub); }
+.vs-who { margin-bottom: 4px; font-size: 12px; color: var(--sub); }
+.vs-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.vs-chips span { padding: 5px 7px; border-radius: 6px; font: 700 12px/1 'Space Grotesk', sans-serif; background: var(--elevated); }
+.vs-chips .hi { background: color-mix(in srgb, var(--win) 18%, transparent); color: var(--win); }
+.vs-chips .lo { background: color-mix(in srgb, var(--loss) 14%, transparent); color: var(--loss); }
+.vs-foot { margin-top: 12px; font-size: 11px; color: var(--sub); }
+
+@media (prefers-reduced-motion: reduce) {
+  .vs-pill, .vs-live-dot { animation: none; }
+}

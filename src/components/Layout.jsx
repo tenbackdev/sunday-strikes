@@ -10,6 +10,7 @@ import VSSubmitModal from './VSSubmitModal'
 import UserMenu from './UserMenu'
 import SettingsModal from './SettingsModal'
 import HeaderFilters from './HeaderFilters'
+import VSTrackerPill from './VSTrackerPill'
 import { loadOilFilter, saveOilFilter } from '../lib/oilType'
 import { loadVsOpponents, opponentName } from '../lib/opponentFilter'
 
@@ -436,6 +437,8 @@ export default function Layout({ session }) {
           <path d="M12 5v14M5 12h14"/>
         </svg>
       </button>
+
+      <VSTrackerPill userId={session.user.id} refreshKey={refreshKey} />
 
       {/* ── Page content ── */}
       <main className="pt-14 md:ml-64">
