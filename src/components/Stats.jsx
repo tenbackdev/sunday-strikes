@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../lib/supabase'
 import { computeStats, computeLeaveMetrics, countRacks } from '../lib/parseGame'
 import { applyOilFilter } from '../lib/oilType'
-import { applyTimeFilter } from '../lib/timeFilter'
+import { applyTimeFilter, fetchLatestPlayedAt } from '../lib/timeFilter'
 import { applyOpponentFilter, filteredNoun } from '../lib/opponentFilter'
 import { fetchAllRows } from '../lib/fetchAll'
 import { AMBER, getScoreBuckets, bucketAxisProps, normalizeBucketSize, MIN_TREND_SAMPLE, getChartColors, toLocalDateStr } from '../lib/chartFormat'
@@ -266,9 +266,12 @@ export default function Stats({ session, timeFilter = 'all', oilFilter, opponent
     let cancelled = false
     async function load() {
       setIsLoading(true)
+      const base = () => applyOpponentFilter(applyOilFilter(supabase.from('games').select('*').eq('user_id', session.user.id), oilFilter), opponentFilter)
+      const latest = timeFilter === 'session' ? await fetchLatestPlayedAt(base()) : null
       const { data } = await fetchAllRows(() => applyTimeFilter(
-        applyOpponentFilter(applyOilFilter(supabase.from('games').select('*').eq('user_id', session.user.id), oilFilter), opponentFilter).order('played_at', { ascending: false }),
+        base().order('played_at', { ascending: false }),
         timeFilter,
+        latest,
       ))
       if (!cancelled) {
         setGames(data ?? [])

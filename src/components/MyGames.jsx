@@ -8,7 +8,7 @@ import { loadUploadPrefs, saveUploadPrefs } from '../lib/uploadPrefs'
 import OilToggle from './OilToggle'
 import UploadModeSwitch from './UploadModeSwitch'
 import { applyOilFilter } from '../lib/oilType'
-import { applyTimeFilter, timeLabel } from '../lib/timeFilter'
+import { applyTimeFilter, fetchLatestPlayedAt, timePhrase } from '../lib/timeFilter'
 import { applyOpponentFilter, filteredNoun } from '../lib/opponentFilter'
 import { fetchAllRows, fetchByIds } from '../lib/fetchAll'
 
@@ -1001,9 +1001,12 @@ export default function MyGames({ session, oilFilter = 'all', opponentFilter = n
   }
 
   async function fetchFilteredGames(filter) {
+    const base = () => applyOpponentFilter(applyOilFilter(supabase.from('games').select('*').eq('user_id', session.user.id), oilFilter), opponentFilter)
+    const latest = filter === 'session' ? await fetchLatestPlayedAt(base()) : null
     const { data } = await fetchAllRows(() => applyTimeFilter(
-      applyOpponentFilter(applyOilFilter(supabase.from('games').select('*').eq('user_id', session.user.id), oilFilter), opponentFilter).order('played_at', { ascending: false }),
+      base().order('played_at', { ascending: false }),
       filter,
+      latest,
     ))
     return data ?? []
   }
@@ -1408,7 +1411,7 @@ export default function MyGames({ session, oilFilter = 'all', opponentFilter = n
         )
       ) : displayGames.length === 0 ? (
         emptyState(
-          `No ${filteredNoun('games', oilFilter, opponentName)} in the last ${timeLabel(timeFilter).toLowerCase()}`.replace('in the last this year', 'this year'),
+          `No ${filteredNoun('games', oilFilter, opponentName)} ${timePhrase(timeFilter)}`,
           null,
           onTimeFilterChange && (
             <button onClick={() => onTimeFilterChange('all')} className="ss-chip mt-4 rounded-lg px-4 py-2 text-sm font-semibold" style={{ border: '1px solid var(--border)', color: 'var(--text)' }}>

@@ -6,7 +6,7 @@ import { useVsMatches } from '../lib/useVsMatches'
 import { matchesOil } from '../lib/oilType'
 import { matchesOpponent, opponentName, filteredNoun } from '../lib/opponentFilter'
 import { groupByOpponent } from '../lib/vsAggregates'
-import { inTimeRange, timeLabel } from '../lib/timeFilter'
+import { inTimeRange, latestPlayedAt, timeLabel } from '../lib/timeFilter'
 
 function computeDaySummary(games) {
   const count = games.length
@@ -283,7 +283,11 @@ export default function VSMatches({ session, timeFilter = 'all', oilFilter, oppo
   const [cardStatView, setCardStatView] = useState({})
   const getCardView = id => cardStatView[id] ?? 'record'
 
-  const timeFiltered = matches.filter(m => matchesOil(m.myGame, oilFilter) && inTimeRange(m.played_at, timeFilter))
+  // Last session = the day of the newest match that fits the oil and opponent filters
+  const sessionLatest = timeFilter === 'session'
+    ? latestPlayedAt(matches.filter(m => matchesOil(m.myGame, oilFilter) && matchesOpponent(m, opponentFilter)))
+    : null
+  const timeFiltered = matches.filter(m => matchesOil(m.myGame, oilFilter) && inTimeRange(m.played_at, timeFilter, sessionLatest))
   const filtered = timeFiltered.filter(m => matchesOpponent(m, opponentFilter))
 
   const totalW = filtered.filter(m => m.result === 'W').length

@@ -3,7 +3,7 @@ import { useVsMatches } from '../lib/useVsMatches'
 import { matchesOil } from '../lib/oilType'
 import { matchesOpponent, opponentName, filteredNoun } from '../lib/opponentFilter'
 import { groupByOpponent } from '../lib/vsAggregates'
-import { inTimeRange } from '../lib/timeFilter'
+import { inTimeRange, latestPlayedAt } from '../lib/timeFilter'
 import { computeStats, countRacks } from '../lib/parseGame'
 import { getScoreBuckets, bucketAxisProps, normalizeBucketSize, MIN_TREND_SAMPLE, getChartColors } from '../lib/chartFormat'
 import { ChartCard, LegendDot } from '../lib/chartUtils'
@@ -155,10 +155,12 @@ export default function VSStats({ session, timeFilter = 'all', oilFilter, oppone
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const colors = useMemo(() => getChartColors(), [theme])
 
-  const timeFiltered = useMemo(
-    () => matches.filter(m => matchesOil(m.myGame, oilFilter) && inTimeRange(m.played_at, timeFilter)),
-    [matches, timeFilter, oilFilter]
-  )
+  // Last session = the day of the newest match that fits the oil and opponent filters
+  const timeFiltered = useMemo(() => {
+    const oilMatches = matches.filter(m => matchesOil(m.myGame, oilFilter))
+    const latest = timeFilter === 'session' ? latestPlayedAt(oilMatches.filter(m => matchesOpponent(m, opponentFilter))) : null
+    return oilMatches.filter(m => inTimeRange(m.played_at, timeFilter, latest))
+  }, [matches, timeFilter, oilFilter, opponentFilter])
 
   const filtered = useMemo(
     () => timeFiltered.filter(m => matchesOpponent(m, opponentFilter)),
