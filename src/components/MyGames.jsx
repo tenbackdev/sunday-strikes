@@ -19,6 +19,7 @@ function ModalShell({ title, onClose, children }) {
       style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}
     >
       <div
+        data-modal-scroll
         className="w-full max-w-md rounded-t-2xl p-5 sm:rounded-2xl max-h-[90vh] overflow-y-auto modal-enter"
         style={{
           background: 'var(--card)',
