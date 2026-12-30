@@ -6,15 +6,7 @@ import { useVsMatches } from '../lib/useVsMatches'
 import { matchesOil } from '../lib/oilType'
 import { matchesOpponent, opponentName, filteredNoun } from '../lib/opponentFilter'
 import { groupByOpponent } from '../lib/vsAggregates'
-
-const FIXED_H = 56
-
-const TIME_FILTERS = [
-  { key: 'all',  label: 'All Time' },
-  { key: 'year', label: 'This Year' },
-  { key: '3mo',  label: '3 Months' },
-  { key: '30d',  label: '30 Days' },
-]
+import { inTimeRange, timeLabel } from '../lib/timeFilter'
 
 function computeDaySummary(games) {
   const count = games.length
@@ -286,21 +278,12 @@ function OpponentCard({ stats, onFilter, isActive, statView, onStatViewChange })
   )
 }
 
-export default function VSMatches({ session, oilFilter, opponentFilter, onOpponentChange: setOpponentFilter }) {
+export default function VSMatches({ session, timeFilter = 'all', oilFilter, opponentFilter, onOpponentChange: setOpponentFilter }) {
   const { matches, loading, error } = useVsMatches(session)
-  const [timeFilter, setTimeFilter] = useState('all')
   const [cardStatView, setCardStatView] = useState({})
   const getCardView = id => cardStatView[id] ?? 'record'
 
-  const now = new Date()
-  const timeFiltered = matches.filter(m => {
-    if (!matchesOil(m.myGame, oilFilter)) return false
-    const d = new Date(m.played_at)
-    if (timeFilter === 'year') return d.getFullYear() === now.getFullYear()
-    if (timeFilter === '3mo') return d >= new Date(now - 90 * 86400000)
-    if (timeFilter === '30d') return d >= new Date(now - 30 * 86400000)
-    return true
-  })
+  const timeFiltered = matches.filter(m => matchesOil(m.myGame, oilFilter) && inTimeRange(m.played_at, timeFilter))
   const filtered = timeFiltered.filter(m => matchesOpponent(m, opponentFilter))
 
   const totalW = filtered.filter(m => m.result === 'W').length
@@ -338,28 +321,8 @@ export default function VSMatches({ session, oilFilter, opponentFilter, onOppone
   return (
     <div className="space-y-0" style={{ marginTop: -24 }}>
 
-      {/* Sticky filter header */}
-      <div style={{ position: 'sticky', top: FIXED_H, zIndex: 18, background: 'var(--bg)', paddingTop: 8, paddingBottom: 8 }}>
-        <div className="flex gap-1 rounded-xl p-1" style={{ background: 'var(--elevated)', border: '1px solid var(--border)' }}>
-          {TIME_FILTERS.map(f => (
-            <button
-              key={f.key}
-              onClick={() => setTimeFilter(f.key)}
-              className="flex-1 rounded-lg py-1.5 text-xs font-medium transition-all"
-              style={timeFilter === f.key ? {
-                background: 'color-mix(in srgb, var(--accent) 15%, transparent)',
-                color: 'var(--accent)',
-                border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)',
-              } : { color: 'var(--sub)', border: '1px solid transparent' }}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Body */}
-      <div className="space-y-6 pt-2">
+      {/* Body — time, oil and opponent live in the header's Filters */}
+      <div className="space-y-6 pt-3">
         {matches.length === 0 ? (
           <div
             className="flex flex-col items-center justify-center rounded-2xl py-16"
@@ -370,43 +333,6 @@ export default function VSMatches({ session, oilFilter, opponentFilter, onOppone
           </div>
         ) : (
           <>
-            {/* Opponent filter pills */}
-            {opponentStats.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto pb-0.5 -mx-1 px-1">
-                <button
-                  onClick={() => setOpponentFilter(null)}
-                  className="shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-all"
-                  style={!opponentFilter ? { background: 'var(--accent)', color: 'var(--acc-text)' } : {
-                    background: 'var(--elevated)', color: 'var(--sub)', border: '1px solid var(--border)',
-                  }}
-                >
-                  All
-                </button>
-                {opponentStats.map(s => {
-                  const name = s.profile?.display_name || s.profile?.email || 'Opponent'
-                  const isActive = opponentFilter === s.profile?.id
-                  return (
-                    <button
-                      key={s.profile?.id}
-                      onClick={() => setOpponentFilter(prev => prev === s.profile?.id ? null : s.profile?.id)}
-                      className="shrink-0 flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all"
-                      style={isActive ? { background: 'var(--accent)', color: 'var(--acc-text)' } : {
-                        background: 'var(--elevated)', color: 'var(--sub)', border: '1px solid var(--border)',
-                      }}
-                    >
-                      <span
-                        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold"
-                        style={isActive ? { background: 'rgba(255,255,255,0.2)' } : { background: 'color-mix(in srgb, var(--sub) 20%, transparent)' }}
-                      >
-                        {name.slice(0, 1).toUpperCase()}
-                      </span>
-                      {name.split(' ')[0]}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-
             {/* Overall stats */}
             <div className="grid grid-cols-2 gap-3">
               <StatCard label="Record" value={recordStr} sub={`${winPct}% win rate`} nowrap />
@@ -414,7 +340,7 @@ export default function VSMatches({ session, oilFilter, opponentFilter, onOppone
               <StatCard label="Pin Diff" value={totalPinDiff > 0 ? `+${totalPinDiff}` : totalPinDiff}
                 sub={total > 0 ? `${totalPinDiff > 0 ? '+' : ''}${Math.round(totalPinDiff / total)} avg/game` : undefined} />
               <StatCard label="Matches" value={total}
-                sub={timeFilter === 'all' ? 'all time' : TIME_FILTERS.find(f => f.key === timeFilter)?.label} />
+                sub={timeLabel(timeFilter).toLowerCase()} />
             </div>
 
             {/* Head-to-head breakdown */}

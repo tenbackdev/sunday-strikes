@@ -1,8 +1,9 @@
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useVsMatches } from '../lib/useVsMatches'
 import { matchesOil } from '../lib/oilType'
 import { matchesOpponent, opponentName, filteredNoun } from '../lib/opponentFilter'
 import { groupByOpponent } from '../lib/vsAggregates'
+import { inTimeRange } from '../lib/timeFilter'
 import { computeStats, countRacks } from '../lib/parseGame'
 import { getScoreBuckets, bucketAxisProps, normalizeBucketSize, MIN_TREND_SAMPLE, getChartColors } from '../lib/chartFormat'
 import { ChartCard, LegendDot } from '../lib/chartUtils'
@@ -17,15 +18,6 @@ import {
   Line, Bar, Scatter, Cell, ReferenceLine,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts'
-
-const FIXED_H = 56
-
-const TIME_FILTERS = [
-  { key: 'all',  label: 'All Time' },
-  { key: 'year', label: 'This Year' },
-  { key: '3mo',  label: '3 Months' },
-  { key: '30d',  label: '30 Days' },
-]
 
 // Closeness-of-game buckets, keyed on |myScore - theirScore| — a bucket can contain
 // both wins and losses (a 15-pin margin might be a win or a loss), which is what
@@ -155,26 +147,18 @@ function AvgScoreCompare({ myAvg, oppAvg, oppName }) {
   )
 }
 
-export default function VSStats({ session, oilFilter, opponentFilter, onOpponentChange: setOpponentFilter, theme, bucketSize: bucketSizeProp }) {
+export default function VSStats({ session, timeFilter = 'all', oilFilter, opponentFilter, onOpponentChange: setOpponentFilter, theme, bucketSize: bucketSizeProp }) {
   const bucketSize = normalizeBucketSize(bucketSizeProp)
   const { matches, loading, error } = useVsMatches(session)
-  const [timeFilter, setTimeFilter] = useState('all')
   const isDesktop = useIsDesktop()
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const colors = useMemo(() => getChartColors(), [theme])
 
-  const timeFiltered = useMemo(() => {
-    const now = new Date()
-    return matches.filter(m => {
-      if (!matchesOil(m.myGame, oilFilter)) return false
-      const d = new Date(m.played_at)
-      if (timeFilter === 'year') return d.getFullYear() === now.getFullYear()
-      if (timeFilter === '3mo') return d >= new Date(now - 90 * 86400000)
-      if (timeFilter === '30d') return d >= new Date(now - 30 * 86400000)
-      return true
-    })
-  }, [matches, timeFilter, oilFilter])
+  const timeFiltered = useMemo(
+    () => matches.filter(m => matchesOil(m.myGame, oilFilter) && inTimeRange(m.played_at, timeFilter)),
+    [matches, timeFilter, oilFilter]
+  )
 
   const filtered = useMemo(
     () => timeFiltered.filter(m => matchesOpponent(m, opponentFilter)),
@@ -293,59 +277,8 @@ export default function VSStats({ session, oilFilter, opponentFilter, onOpponent
 
   return (
     <div style={{ marginTop: -24 }}>
-      {/* Sticky filter header */}
-      <div style={{ position: 'sticky', top: FIXED_H, zIndex: 18, background: 'var(--bg)', paddingTop: 8, paddingBottom: 8 }}>
-        <div className="lg:flex lg:items-center lg:gap-3">
-        <div className="flex gap-1 rounded-xl p-1 lg:w-[380px] lg:shrink-0" style={{ background: 'var(--elevated)', border: '1px solid var(--border)' }}>
-          {TIME_FILTERS.map(f => (
-            <button
-              key={f.key}
-              onClick={() => setTimeFilter(f.key)}
-              className="ss-chip flex-1 rounded-lg py-1.5 text-xs font-medium"
-              style={timeFilter === f.key ? {
-                background: 'color-mix(in srgb, var(--accent) 15%, transparent)',
-                color: 'var(--accent)',
-                border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)',
-              } : { color: 'var(--sub)', border: '1px solid transparent' }}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
-        {opponentStats.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto pb-0.5 -mx-1 px-1 mt-2 lg:mt-0 lg:flex-1 lg:min-w-0">
-            <button
-              onClick={() => setOpponentFilter(null)}
-              className="ss-chip shrink-0 rounded-full px-3 py-1 text-xs font-medium"
-              style={!opponentFilter ? { background: 'var(--accent)', color: 'var(--acc-text)' } : {
-                background: 'var(--elevated)', color: 'var(--sub)', border: '1px solid var(--border)',
-              }}
-            >
-              All
-            </button>
-            {opponentStats.map(s => {
-              const name = s.profile?.display_name || s.profile?.email || 'Opponent'
-              const isActive = opponentFilter === s.profile?.id
-              return (
-                <button
-                  key={s.profile?.id}
-                  onClick={() => setOpponentFilter(prev => prev === s.profile?.id ? null : s.profile?.id)}
-                  className="ss-chip shrink-0 rounded-full px-3 py-1 text-xs font-medium"
-                  style={isActive ? { background: 'var(--accent)', color: 'var(--acc-text)' } : {
-                    background: 'var(--elevated)', color: 'var(--sub)', border: '1px solid var(--border)',
-                  }}
-                >
-                  {name.split(' ')[0]}
-                </button>
-              )
-            })}
-          </div>
-        )}
-        </div>
-      </div>
-
-      {/* Body */}
+      {/* Body — time, oil and opponent live in the header's Filters */}
+      <div style={{ height: 12 }} />
       {loading && (
         <div className="flex justify-center py-16 text-sm" style={{ color: 'var(--sub)' }}>Loading VS stats…</div>
       )}

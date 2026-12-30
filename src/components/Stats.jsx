@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../lib/supabase'
 import { computeStats, computeLeaveMetrics, countRacks } from '../lib/parseGame'
 import { applyOilFilter } from '../lib/oilType'
+import { applyTimeFilter } from '../lib/timeFilter'
 import { applyOpponentFilter, filteredNoun } from '../lib/opponentFilter'
 import { fetchAllRows } from '../lib/fetchAll'
 import { AMBER, getScoreBuckets, bucketAxisProps, normalizeBucketSize, MIN_TREND_SAMPLE, getChartColors, toLocalDateStr } from '../lib/chartFormat'
@@ -22,13 +23,6 @@ import {
   Area, Line, Bar, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts'
-
-const TIME_FILTERS = [
-  { key: 'all',  label: 'All Time' },
-  { key: 'year', label: 'This Year' },
-  { key: '3mo',  label: '3 Months' },
-  { key: '30d',  label: '30 Days' },
-]
 
 const SPARE_LEAVE_FILTERS = [
   { key: 'all',      label: 'All' },
@@ -256,9 +250,8 @@ function EmptyState({ oilFilter, opponentName }) {
   )
 }
 
-export default function Stats({ session, oilFilter, opponentFilter, opponentName, theme, bucketSize: bucketSizeProp }) {
+export default function Stats({ session, timeFilter = 'all', oilFilter, opponentFilter, opponentName, theme, bucketSize: bucketSizeProp }) {
   const bucketSize = normalizeBucketSize(bucketSizeProp)
-  const [timeFilter, setTimeFilter] = useState(() => localStorage.getItem('ss_stats_time_filter') ?? localStorage.getItem('ss_trends_time_filter') ?? 'all')
   const [statsTab,   setStatsTab]   = useState('overview')
   const [games, setGames]           = useState([])
   const [isLoading, setIsLoading]   = useState(true)
@@ -273,14 +266,10 @@ export default function Stats({ session, oilFilter, opponentFilter, opponentName
     let cancelled = false
     async function load() {
       setIsLoading(true)
-      const now = new Date()
-      const { data } = await fetchAllRows(() => {
-        let q = applyOpponentFilter(applyOilFilter(supabase.from('games').select('*').eq('user_id', session.user.id), oilFilter), opponentFilter).order('played_at', { ascending: false })
-        if (timeFilter === 'year') q = q.gte('played_at', new Date(now.getFullYear(), 0, 1).toISOString())
-        else if (timeFilter === '3mo') q = q.gte('played_at', new Date(now - 90 * 86400000).toISOString())
-        else if (timeFilter === '30d') q = q.gte('played_at', new Date(now - 30 * 86400000).toISOString())
-        return q
-      })
+      const { data } = await fetchAllRows(() => applyTimeFilter(
+        applyOpponentFilter(applyOilFilter(supabase.from('games').select('*').eq('user_id', session.user.id), oilFilter), opponentFilter).order('played_at', { ascending: false }),
+        timeFilter,
+      ))
       if (!cancelled) {
         setGames(data ?? [])
         setIsLoading(false)
@@ -289,11 +278,6 @@ export default function Stats({ session, oilFilter, opponentFilter, opponentName
     load()
     return () => { cancelled = true }
   }, [timeFilter, oilFilter, opponentFilter, session.user.id])
-
-  function changeTimeFilter(key) {
-    setTimeFilter(key)
-    localStorage.setItem('ss_stats_time_filter', key)
-  }
 
   // ── Overview derived data ─────────────────────────────────────────────────────
 
@@ -715,29 +699,9 @@ export default function Stats({ session, oilFilter, opponentFilter, opponentName
 
   return (
     <div style={{ marginTop: -24 }}>
-      {/* ── Sticky filter header ── */}
+      {/* ── Sticky category tabs (time, oil and opponent live in the header's Filters) ── */}
       <div style={{ position: 'sticky', top: FIXED_H, zIndex: 18, background: 'var(--bg)', paddingTop: 8, paddingBottom: 12 }}>
-        <div className="lg:flex lg:items-center lg:gap-3">
-        {/* Time filter — top row (left on desktop) */}
-        <div className="flex gap-1 rounded-xl p-1 mb-2 lg:mb-0 lg:w-[380px] lg:shrink-0" style={{ background: 'var(--elevated)', border: '1px solid var(--border)' }}>
-          {TIME_FILTERS.map(f => (
-            <button
-              key={f.key}
-              onClick={() => changeTimeFilter(f.key)}
-              className="flex-1 rounded-lg py-1.5 text-xs font-medium"
-              style={timeFilter === f.key ? {
-                background: 'color-mix(in srgb, var(--accent) 15%, transparent)',
-                color: 'var(--accent)',
-                border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)',
-              } : { color: 'var(--sub)', border: '1px solid transparent' }}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Category tabs — bottom row (right on desktop) */}
-        <div className="flex gap-1 rounded-xl p-1 lg:flex-1" style={{ background: 'var(--elevated)', border: '1px solid var(--border)' }}>
+        <div className="flex gap-1 rounded-xl p-1" style={{ background: 'var(--elevated)', border: '1px solid var(--border)' }}>
           {STAT_TABS.map(t => (
             <button
               key={t.key}
@@ -752,7 +716,6 @@ export default function Stats({ session, oilFilter, opponentFilter, opponentName
               {t.label}
             </button>
           ))}
-        </div>
         </div>
       </div>
 

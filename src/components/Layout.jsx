@@ -180,7 +180,7 @@ export default function Layout({ session }) {
   // Session-only on purpose: a remembered opponent would silently narrow every page next visit.
   const [opponentFilter, setOpponentFilter] = useState(null)
   const [opponents, setOpponents] = useState([])
-  // My Games time range; lives here so the header's filter sheet can set it
+  // Time range shared by every filtered page; set from the header's Filters
   const [timeFilter, setTimeFilter] = useState(loadTimeFilter)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
@@ -299,11 +299,10 @@ export default function Layout({ session }) {
   const showFilters = activePage !== 'find-friends' && activePage !== 'admin'
   const activeOpponent = opponents.find(o => o.profile.id === opponentFilter)?.profile ?? null
   const activeOpponentName = activeOpponent ? opponentName(activeOpponent) : null
-  const pageHasTime = activePage === 'my-games'
   // What's set, listed under the page title on phones. Always time, oil, opponent,
   // whatever order the filters were picked in.
   const filterSummary = showFilters ? [
-    pageHasTime && timeFilter !== 'all' && timeLabel(timeFilter),
+    timeFilter !== 'all' && timeLabel(timeFilter),
     oilFilter !== 'all' && `${oilLabel(oilFilter)} oil`,
     activeOpponentName && `vs ${activeOpponentName.split(' ')[0]}`,
   ].filter(Boolean).join(', ') : ''
@@ -437,7 +436,7 @@ export default function Layout({ session }) {
         <div className="flex items-center gap-2 md:gap-3">
           {showFilters && (
             <HeaderFilters
-              timeFilter={pageHasTime ? timeFilter : null}
+              timeFilter={timeFilter}
               onTimeChange={changeTimeFilter}
               sheetOpen={filtersOpen}
               onSheetOpenChange={setFiltersOpen}
@@ -484,9 +483,9 @@ export default function Layout({ session }) {
             <MyGames session={session} oilFilter={oilFilter} opponentFilter={opponentFilter} opponentName={activeOpponentName} refreshKey={refreshKey} onOpenUpload={openUpload} cardPreview={cardPreview} timeFilter={timeFilter} onTimeFilterChange={changeTimeFilter} />
           )}
           {activePage === 'find-friends' && <FindFriends session={session} />}
-          {activePage === 'vs-matches' && <VSMatches session={session} oilFilter={oilFilter} opponentFilter={opponentFilter} onOpponentChange={setOpponentFilter} />}
-          {activePage === 'vs-stats' && <VSStats session={session} oilFilter={oilFilter} opponentFilter={opponentFilter} onOpponentChange={setOpponentFilter} theme={theme} bucketSize={profile?.score_bucket_size} />}
-          {activePage === 'stats' && <Stats session={session} oilFilter={oilFilter} opponentFilter={opponentFilter} opponentName={activeOpponentName} theme={theme} bucketSize={profile?.score_bucket_size} />}
+          {activePage === 'vs-matches' && <VSMatches session={session} timeFilter={timeFilter} oilFilter={oilFilter} opponentFilter={opponentFilter} onOpponentChange={setOpponentFilter} />}
+          {activePage === 'vs-stats' && <VSStats session={session} timeFilter={timeFilter} oilFilter={oilFilter} opponentFilter={opponentFilter} onOpponentChange={setOpponentFilter} theme={theme} bucketSize={profile?.score_bucket_size} />}
+          {activePage === 'stats' && <Stats session={session} timeFilter={timeFilter} oilFilter={oilFilter} opponentFilter={opponentFilter} opponentName={activeOpponentName} theme={theme} bucketSize={profile?.score_bucket_size} />}
           {activePage === 'admin' && <Admin session={session} />}
         </div>
       </main>

@@ -137,12 +137,10 @@ function FiltersSheet({ timeFilter, onTimeChange, oilFilter, onOilChange, oppone
           </button>
         </div>
         <div className="space-y-4 overflow-y-auto px-4 pb-4 pt-3">
-          {timeFilter != null && (
-            <div>
-              <SectionLabel>Time</SectionLabel>
-              <OilToggle value={timeFilter} onChange={onTimeChange} options={TIME_FILTERS} ariaLabel="Time range" />
-            </div>
-          )}
+          <div>
+            <SectionLabel>Time</SectionLabel>
+            <OilToggle value={timeFilter} onChange={onTimeChange} options={TIME_FILTERS} ariaLabel="Time range" />
+          </div>
           <div>
             <SectionLabel>Oil</SectionLabel>
             <OilToggle value={oilFilter} onChange={onOilChange} options={OIL_FILTERS} ariaLabel="Filter by oil type" />
@@ -181,9 +179,8 @@ function FiltersSheet({ timeFilter, onTimeChange, oilFilter, onOilChange, oppone
 
 // Global header filters. Desktop shows the controls inline; phones get one icon button
 // with a count badge that opens a sheet, and Layout lists what's set under the page title.
-// timeFilter is null on pages that keep their own time range.
 export default function HeaderFilters({
-  timeFilter = null, onTimeChange,
+  timeFilter, onTimeChange,
   oilFilter, onOilChange,
   opponents, opponentId, onOpponentChange,
   sheetOpen, onSheetOpenChange,
@@ -205,22 +202,20 @@ export default function HeaderFilters({
 
   const active = opponents.find(o => o.profile.id === opponentId)?.profile ?? null
   const hasOpponents = opponents.length > 0
-  const activeCount = (timeFilter != null && timeFilter !== 'all') + (oilFilter !== 'all') + !!active
+  const activeCount = (timeFilter !== 'all') + (oilFilter !== 'all') + !!active
 
   function pick(id) { onOpponentChange(id); setOpen(false) }
   function clearAll() {
-    if (timeFilter != null) onTimeChange('all')
+    onTimeChange('all')
     onOilChange('all')
     onOpponentChange(null)
   }
 
   return (
     <>
-      {/* Desktop: inline time (My Games only), oil toggle, opponent picker */}
+      {/* Desktop: inline time, oil toggle, opponent picker */}
       <div className="hidden items-center gap-2 md:flex">
-        {timeFilter != null && (
-          <OilToggle value={timeFilter} onChange={onTimeChange} options={TIME_FILTERS} size="sm" ariaLabel="Time range" />
-        )}
+        <OilToggle value={timeFilter} onChange={onTimeChange} options={TIME_FILTERS} size="sm" ariaLabel="Time range" />
         <OilToggle value={oilFilter} onChange={onOilChange} options={OIL_FILTERS} size="sm" ariaLabel="Filter by oil type" />
         {hasOpponents && (
           <div ref={desktopRef} className="relative flex items-center self-stretch rounded-xl" style={active ? ACTIVE : IDLE}>

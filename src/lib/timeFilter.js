@@ -1,4 +1,4 @@
-// My Games time range — shared between the header filters and the page.
+// Time range — one setting shared by every filtered page, set from the header filters.
 
 export const TIME_FILTERS = [
   { key: 'all',  label: 'All time' },
@@ -24,6 +24,16 @@ export function saveTimeFilter(value) {
 
 export function timeLabel(timeFilter) {
   return TIME_FILTERS.find(f => f.key === timeFilter)?.label ?? ''
+}
+
+// Client-side equivalent for already-loaded rows (VS matches).
+export function inTimeRange(isoStr, timeFilter) {
+  const d = new Date(isoStr)
+  const now = new Date()
+  if (timeFilter === 'year') return d.getFullYear() === now.getFullYear()
+  if (timeFilter === '3mo') return d >= new Date(now - 90 * 86400000)
+  if (timeFilter === '30d') return d >= new Date(now - 30 * 86400000)
+  return true
 }
 
 // Narrow a Supabase `games` query to the time range.
