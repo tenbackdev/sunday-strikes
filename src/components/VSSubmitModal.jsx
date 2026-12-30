@@ -7,6 +7,7 @@ import { StatTable, FrameGrid, EditableFrameGrid, ParseWarningBanner } from './S
 import { avatarStyle } from '../lib/avatar'
 import { loadUploadPrefs, saveUploadPrefs, loadOpponentPref, saveOpponentPref } from '../lib/uploadPrefs'
 import OilToggle from './OilToggle'
+import UploadModeSwitch from './UploadModeSwitch'
 
 function defaultPlayedAt() {
   const now = new Date()
@@ -120,7 +121,7 @@ function Stepper({ steps, currentStep }) {
 function ScorecardStep({ title, playerLabel, setPlayerLabel, imageFile, setImageFile, parsedData, setParsedData, setAiFrames, phase, setPhase, error, setError, labelPlaceholder }) {
   const cameraRef = useRef(null)
   const galleryRef = useRef(null)
-  const [previewUrl, setPreviewUrl] = useState(null)
+  const [previewUrl, setPreviewUrl] = useState(() => imageFile ? URL.createObjectURL(imageFile) : null)
   const [parseWarnings, setParseWarnings] = useState([])
 
   function handleFileSelect(e) {
@@ -251,11 +252,10 @@ function ScorecardStep({ title, playerLabel, setPlayerLabel, imageFile, setImage
 
 // ── Combined scorecard step (both players, one photo) ────────────────────────
 
-function CombinedScorecardStep({ myPlayerLabel, setMyPlayerLabel, myParsedData, setMyParsedData, setMyAiFrames, oppPlayerLabel, setOppPlayerLabel, oppParsedData, setOppParsedData, setOppAiFrames, phase, setPhase, error, setError }) {
+function CombinedScorecardStep({ imageFile, setImageFile, myPlayerLabel, setMyPlayerLabel, myParsedData, setMyParsedData, setMyAiFrames, oppPlayerLabel, setOppPlayerLabel, oppParsedData, setOppParsedData, setOppAiFrames, phase, setPhase, error, setError }) {
   const cameraRef = useRef(null)
   const galleryRef = useRef(null)
-  const [previewUrl, setPreviewUrl] = useState(null)
-  const [imageFile, setImageFile] = useState(null)
+  const [previewUrl, setPreviewUrl] = useState(() => imageFile ? URL.createObjectURL(imageFile) : null)
   const [myParseWarnings, setMyParseWarnings] = useState([])
   const [oppParseWarnings, setOppParseWarnings] = useState([])
 
@@ -544,15 +544,19 @@ function SetupStep({ friends, loadingFriends, selectedFriend, setSelectedFriend,
 
 // ── Main modal ────────────────────────────────────────────────────────────────
 
-export default function VSSubmitModal({ session, onClose, onSaved }) {
-  const [step, setStep] = useState(() => loadOpponentPref() ? 2 : 1)
+// initialOpponent: the live VS session's latest opponent, preferred over the saved one.
+// initialFile: a photo picked in the single-game modal before switching here.
+export default function VSSubmitModal({ session, initialFile, initialOpponent, onSwitchMode, onClose, onSaved }) {
+  const [selectedFriend, setSelectedFriend] = useState(() => initialOpponent ?? loadOpponentPref() ?? null)
+  const [step, setStep] = useState(() => selectedFriend ? 2 : 1)
   const [photoMode, setPhotoMode] = useState(() => loadUploadPrefs()?.photoMode ?? 'separate')
   const [friends, setFriends] = useState([])
   const [loadingFriends, setLoadingFriends] = useState(true)
-  const [selectedFriend, setSelectedFriend] = useState(() => loadOpponentPref() ?? null)
   const [playedAt, setPlayedAt] = useState(defaultPlayedAt)
 
-  const [myImageFile, setMyImageFile] = useState(null)
+  // The user's own photo: their card alone in 'separate' mode, both cards in 'combined'
+  const [myImageFile, setMyImageFile] = useState(() => photoMode === 'separate' ? initialFile ?? null : null)
+  const [combinedImageFile, setCombinedImageFile] = useState(() => photoMode === 'combined' ? initialFile ?? null : null)
   const [myParsedData, setMyParsedData] = useState(null)
   const [myAiFrames, setMyAiFrames] = useState(null)
   const [myPlayerLabel, setMyPlayerLabel] = useState(() => loadUploadPrefs()?.myPlayerLabel ?? '')
@@ -611,14 +615,22 @@ export default function VSSubmitModal({ session, onClose, onSaved }) {
   function resetScorecardState() {
     setMyImageFile(null); setMyParsedData(null); setMyAiFrames(null); setMyPhase('input'); setMyError(null)
     setOppImageFile(null); setOppParsedData(null); setOppAiFrames(null); setOppPhase('input'); setOppError(null)
-    setCombinedPhase('input'); setCombinedError(null)
+    setCombinedImageFile(null); setCombinedPhase('input'); setCombinedError(null)
   }
+
+  const myPhoto = photoMode === 'combined' ? combinedImageFile : myImageFile
 
   function handleModeChange(mode) {
     setPhotoMode(mode)
     resetScorecardState()
+    // Keep the photo already picked; it's still the user's card in either layout
+    if (mode === 'combined') setCombinedImageFile(myPhoto)
+    else setMyImageFile(myPhoto)
     if (step > 1) setStep(2)
   }
+
+  // Switching once anything is parsed would throw away the parse and any frame edits
+  const parseStarted = myPhase !== 'input' || oppPhase !== 'input' || combinedPhase !== 'input'
 
   async function handleSave() {
     if (myScore < 0 || myScore > 300) {
@@ -685,6 +697,8 @@ export default function VSSubmitModal({ session, onClose, onSaved }) {
             </svg>
           </button>
         </div>
+
+        <UploadModeSwitch value="vs" onChange={() => onSwitchMode(myPhoto)} disabled={parseStarted || saving} />
 
         {/* Stepper */}
         <Stepper steps={STEP_LABELS} currentStep={step} />
@@ -758,6 +772,7 @@ export default function VSSubmitModal({ session, onClose, onSaved }) {
         {/* Step 3 (combined): Both scorecards */}
         {currentContent === 'both' && (
           <CombinedScorecardStep
+            imageFile={combinedImageFile} setImageFile={setCombinedImageFile}
             myPlayerLabel={myPlayerLabel} setMyPlayerLabel={setMyPlayerLabel}
             myParsedData={myParsedData} setMyParsedData={setMyParsedData} setMyAiFrames={setMyAiFrames}
             oppPlayerLabel={oppPlayerLabel} setOppPlayerLabel={setOppPlayerLabel}

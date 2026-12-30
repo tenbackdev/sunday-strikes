@@ -1,7 +1,7 @@
 import { OIL_TYPES } from '../lib/oilType'
 
 // Pill-style segmented control matching the app's time-filter rows.
-export default function OilToggle({ value, onChange, options = OIL_TYPES, size = 'md', ariaLabel = 'Oil type' }) {
+export default function OilToggle({ value, onChange, options = OIL_TYPES, size = 'md', ariaLabel = 'Oil type', disabled = false }) {
   const pad = size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'flex-1 py-1.5 text-xs'
   return (
     <div
@@ -18,8 +18,9 @@ export default function OilToggle({ value, onChange, options = OIL_TYPES, size =
             type="button"
             role="radio"
             aria-checked={active}
+            disabled={disabled}
             onClick={() => onChange(o.key)}
-            className={`${pad} rounded-lg font-medium transition-opacity hover:opacity-80 active:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1`}
+            className={`${pad} rounded-lg font-medium transition-opacity enabled:hover:opacity-80 enabled:active:opacity-60 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-1`}
             style={active ? {
               background: 'color-mix(in srgb, var(--accent) 15%, transparent)',
               color: 'var(--accent)',

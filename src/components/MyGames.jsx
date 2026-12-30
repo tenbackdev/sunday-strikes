@@ -6,7 +6,9 @@ import { sanitizeFrames } from '../lib/validateFrames'
 import { StatTable, EditableFrameGrid, MiniGrid, StatStrip, ParseWarningBanner } from './Scorecard'
 import { loadUploadPrefs, saveUploadPrefs } from '../lib/uploadPrefs'
 import OilToggle from './OilToggle'
+import UploadModeSwitch from './UploadModeSwitch'
 import { applyOilFilter } from '../lib/oilType'
+import { applyTimeFilter, timeLabel } from '../lib/timeFilter'
 import { applyOpponentFilter, filteredNoun } from '../lib/opponentFilter'
 import { fetchAllRows, fetchByIds } from '../lib/fetchAll'
 
@@ -144,26 +146,14 @@ function DateTimeDisclosure({ playedAt, setPlayedAt }) {
   )
 }
 
-// ── Warm palette constants ────────────────────────────────────────────────────
-
-const AMBER   = '#BE7C2A'
-const W_CARD  = '#FBF5E8'
-const W_INSET = '#F6EED9'
-const W_LINE  = '#DECCA2'
-const W_FAINT = '#E7D9B8'
-const W_HARD  = '#CDB988'
-
 // Height of Layout's fixed top bar (h-14 = 56px) — used for sticky offset math
 const FIXED_H = 56
 // Rendered height of MonthDivider — used to offset DayHeader below it
-const MONTH_DIVIDER_H = 30
+const MONTH_DIVIDER_H = 36
 
-const TIME_FILTERS = [
-  { key: 'all',  label: 'All Time' },
-  { key: 'year', label: 'This Year' },
-  { key: '3mo',  label: '3 Months' },
-  { key: '30d',  label: '30 Days' },
-]
+const GROTESK = "'Space Grotesk', sans-serif"
+const MONO = "'JetBrains Mono', monospace"
+const LIGHT_SHADOW = '0 1px 2px rgba(60,40,15,0.06)'
 
 // ── Day summary ───────────────────────────────────────────────────────────────
 
@@ -194,17 +184,17 @@ function computeDaySummary(games) {
 
 function MarksStrip({ frames }) {
   return (
-    <div style={{ display: 'flex', border: `1px solid ${W_FAINT}`, borderRadius: 7, overflow: 'hidden', background: W_INSET }}>
+    <div style={{ display: 'flex', border: '1px solid var(--line)', borderRadius: 6, overflow: 'hidden', background: 'var(--inset)' }}>
       {frames.map((fr, fi) => {
         const isTenth = fr.frame === 10
         return (
-          <div key={fr.frame} style={{ flex: isTenth ? 1.5 : 1, borderRight: fi < frames.length - 1 ? `1px solid ${W_FAINT}` : 'none', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ textAlign: 'center', fontFamily: "'JetBrains Mono', monospace", fontSize: 7, color: 'var(--sub)', padding: '2px 0', borderBottom: `1px solid ${W_FAINT}`, background: 'rgba(222,204,162,0.28)' }}>
+          <div key={fr.frame} style={{ flex: isTenth ? 1.5 : 1, minWidth: 0, borderRight: fi < frames.length - 1 ? '1px solid var(--line)' : 'none', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ textAlign: 'center', fontFamily: MONO, fontSize: 9, lineHeight: '16px', color: 'var(--sub)', borderBottom: '1px solid var(--line)', background: 'var(--elevated)' }}>
               {fr.frame}
             </div>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 3, padding: '4px 0', fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 600 }}>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 4, fontFamily: MONO, fontSize: 12, lineHeight: '24px', fontWeight: 600 }}>
               {(fr.balls ?? []).map((b, bi) => (
-                <span key={bi} style={{ color: b === 'X' ? 'var(--strike)' : b === '/' ? 'var(--spare)' : (b === '-' || b === '' || b == null) ? 'rgba(154,126,80,0.5)' : 'var(--text)' }}>
+                <span key={bi} style={{ color: b === 'X' ? 'var(--strike)' : b === '/' ? 'var(--spare)' : (b === '-' || b === '' || b == null) ? 'color-mix(in srgb, var(--sub) 60%, transparent)' : 'var(--text)' }}>
                   {b === '-' ? '–' : (b === '' || b == null) ? '·' : b}
                 </span>
               ))}
@@ -232,17 +222,17 @@ function DayHeader({ label, games, stickyTop }) {
     <div style={{ position: 'sticky', top: stickyTop, zIndex: 14, background: 'var(--bg)', paddingBottom: 13 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 9 }}>
         <h3 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 17, letterSpacing: '-0.01em', color: 'var(--text)' }}>{label}</h3>
-        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 700, color: 'var(--sub)', background: W_INSET, border: `1px solid ${W_FAINT}`, borderRadius: 999, padding: '1px 8px' }}>
+        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 700, color: 'var(--sub)', background: 'var(--inset)', border: '1px solid var(--line)', borderRadius: 999, padding: '1px 8px' }}>
           {s.count} {s.count === 1 ? 'game' : 'games'}
         </span>
-        <div style={{ flex: 1, height: 1, background: W_FAINT }} />
+        <div style={{ flex: 1, height: 1, background: 'var(--line)' }} />
       </div>
-      <div style={{ display: 'flex', alignItems: 'stretch', borderRadius: 12, border: `1px solid ${W_LINE}`, background: W_CARD, overflow: 'hidden', boxShadow: '0 1px 2px rgba(60,40,15,0.05)' }}>
-        <div style={{ flex: '0 0 auto', padding: '9px 15px', display: 'flex', flexDirection: 'column', justifyContent: 'center', borderRight: `1px solid ${W_FAINT}`, background: 'rgba(222,204,162,0.22)' }}>
+      <div style={{ display: 'flex', alignItems: 'stretch', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--card)', overflow: 'hidden', boxShadow: LIGHT_SHADOW }}>
+        <div style={{ flex: '0 0 auto', padding: '9px 15px', display: 'flex', flexDirection: 'column', justifyContent: 'center', borderRight: '1px solid var(--line)', background: 'var(--inset)' }}>
           <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 30, lineHeight: 0.88, letterSpacing: '-0.03em', color: 'var(--text)' }}>{s.avg}</div>
           <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 8, fontWeight: 700, letterSpacing: '0.16em', color: 'var(--sub)', marginTop: 5 }}>DAY AVG</div>
         </div>
-        <div style={{ flex: '0 0 auto', padding: '0 13px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 7, borderRight: `1px solid ${W_FAINT}` }}>
+        <div style={{ flex: '0 0 auto', padding: '0 13px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 7, borderRight: '1px solid var(--line)' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
             <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 8.5, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--win)' }}>HI</span>
             <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 15, color: 'var(--text)', lineHeight: 1 }}>{s.hi}</span>
@@ -267,79 +257,118 @@ function DayHeader({ label, games, stickyTop }) {
 
 // ── Month divider ─────────────────────────────────────────────────────────────
 
-function MonthDivider({ label, stickyTop }) {
+// `tools` (jump to month, legend) sits on the first divider only
+function MonthDivider({ label, stickyTop, tools }) {
   return (
     <div style={{
       position: 'sticky',
       top: stickyTop,
       zIndex: 16,
       background: 'var(--bg)',
-      display: 'flex', alignItems: 'center', gap: 10,
-      padding: '10px 0 8px',
-      marginTop: 20,
+      display: 'flex', alignItems: 'center', gap: 8,
+      height: MONTH_DIVIDER_H,
     }}>
-      <div style={{ height: 1, background: W_FAINT, flex: '0 0 12px' }} />
-      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 9.5, fontWeight: 700, letterSpacing: '0.16em', color: 'var(--sub)', whiteSpace: 'nowrap' }}>
-        {label.toUpperCase()}
-      </span>
-      <div style={{ height: 1, background: W_FAINT, flex: 1 }} />
+      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--sub)', whiteSpace: 'nowrap' }}>{label}</span>
+      <div style={{ height: 1, background: 'var(--line)', flex: 1 }} />
+      {tools}
+    </div>
+  )
+}
+
+// Small icon button on the month divider; filled while its popover is open
+function DividerButton({ open, onClick, label, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-expanded={open}
+      title={label}
+      className="ss-chip"
+      style={{
+        width: 28, height: 28, borderRadius: 8, display: 'grid', placeItems: 'center', cursor: 'pointer',
+        background: open ? 'var(--text)' : 'transparent',
+        color: open ? 'var(--bg)' : 'var(--sub)',
+        fontFamily: GROTESK, fontWeight: 700, fontSize: 13,
+      }}
+    >
+      {children}
+    </button>
+  )
+}
+
+// ── Summary cards ─────────────────────────────────────────────────────────────
+
+// minmax(0, 1fr) keeps all four cards the same width whatever they hold; the perfect-game
+// count sits on the "Best" label line and wraps under it on very narrow phones.
+// Big totals shorten ("12k") and 5-character values step down a size so they fit a 320px phone
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
+const summaryNumber = n => n >= 10000 ? compact.format(n) : n.toLocaleString()
+
+function SummaryCards({ stats }) {
+  const items = [
+    { k: 'Games',   v: summaryNumber(stats.total), exact: stats.total },
+    { k: 'Average', v: String(stats.avgScore) },
+    { k: 'Best',    v: String(stats.bestScore), perfect: stats.perfectCount > 1 ? stats.perfectCount : null },
+    { k: 'Strikes', v: summaryNumber(stats.totalStrikes), exact: stats.totalStrikes },
+  ]
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
+      {items.map(it => (
+        <div key={it.k} style={{ minWidth: 0, padding: 8, borderRadius: 10, background: 'var(--card)', border: '1px solid var(--line)', boxShadow: LIGHT_SHADOW }}>
+          <div title={it.exact >= 10000 ? it.exact.toLocaleString() : undefined} style={{ fontFamily: GROTESK, fontWeight: 700, fontSize: it.v.length > 4 ? 18 : 22, lineHeight: '24px', letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', color: it.k === 'Best' && it.v === '300' ? 'var(--gold)' : 'var(--text)' }}>
+            {it.v}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0 3px', marginTop: 2, fontSize: 11, lineHeight: 1.4, color: 'var(--sub)', whiteSpace: 'nowrap' }}>
+            {it.k}
+            {it.perfect && (
+              <span title={`${it.perfect} perfect games`} aria-label={`${it.perfect} perfect games`} style={{ display: 'inline-flex', alignItems: 'center', gap: 2, fontFamily: GROTESK, fontWeight: 700, fontSize: 11, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: 'var(--gold)' }}>
+                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z" /></svg>
+                {it.perfect}
+              </span>
+            )}
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
 
 // ── Game card ─────────────────────────────────────────────────────────────────
 
+// One short line about the game: result vs an opponent, a 300, or a new personal best
+function gameLedger(game, vsResult, isPB) {
+  if (game.total_score === 300) return { text: 'Perfect game', color: 'var(--gold)' }
+  if (vsResult) {
+    const diff = Math.abs((game.total_score ?? 0) - (vsResult.oppScore ?? 0))
+    if (vsResult.result === 'W') return { text: `Beat ${vsResult.opponentName} by ${diff}`, color: 'var(--win)' }
+    if (vsResult.result === 'L') return { text: `Lost to ${vsResult.opponentName} by ${diff}`, color: 'var(--loss)' }
+    return { text: `Tied ${vsResult.opponentName}`, color: 'var(--text)' }
+  }
+  if (isPB) return { text: 'Personal best', color: 'var(--gold)' }
+  return null
+}
+
+const cardButton = {
+  height: 40, borderRadius: 8, fontFamily: GROTESK, fontWeight: 600, fontSize: 14, cursor: 'pointer',
+  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+}
+
 function GameCard({ game, open, onToggle, onEdit, onDelete, vsResult, isPB, preview = 'frames' }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const timeStr = new Date(game.played_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const timeStr = new Date(game.played_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
   const frames = game.frames ?? []
   const stats = computeStats(frames)
 
   const result = vsResult?.result
-  const perfect = game.total_score === 300
-  const edited = !!game.ai_frames
+  const scoreColor = game.total_score === 300 ? 'var(--gold)' : result === 'W' ? 'var(--win)' : result === 'L' ? 'var(--loss)' : 'var(--text)'
+  const ledger = gameLedger(game, vsResult, isPB)
+  const meta = [game.oil_type === 'sport' && 'Sport oil', game.ai_frames && 'Edited'].filter(Boolean).join(', ')
 
-  const accent = perfect ? AMBER : result === 'W' ? 'var(--win)' : result === 'L' ? 'var(--loss)' : W_LINE
-  const scoreColor = perfect ? AMBER : result === 'W' ? 'var(--win)' : result === 'L' ? 'var(--loss)' : 'var(--text)'
-
-  let ledger = null
-  if (perfect) {
-    ledger = (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: "'JetBrains Mono', monospace", fontSize: 11, fontWeight: 700, letterSpacing: '0.14em', color: AMBER }}>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z" /></svg>
-        PERFECT GAME
-      </span>
-    )
-  } else if (vsResult) {
-    const won = result === 'W'
-    const diff = Math.abs((game.total_score ?? 0) - (vsResult.oppScore ?? 0))
-    ledger = (
-      <span style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>
-        <strong style={{ color: won ? 'var(--win)' : 'var(--loss)', fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700 }}>{won ? 'WON' : 'LOST'}</strong>
-        <span style={{ color: 'var(--sub)' }}> by {diff} · vs </span>
-        <strong style={{ color: 'var(--text)', fontWeight: 600 }}>{vsResult.opponentName}</strong>
-      </span>
-    )
-  } else if (isPB) {
-    ledger = (
-      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10.5, fontWeight: 700, letterSpacing: '0.12em', color: AMBER }}>★ PERSONAL BEST</span>
-    )
-  } else if (edited) {
-    ledger = (
-      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', color: 'var(--spare)' }}>EDITED</span>
-    )
+  function handleKeyDown(e) {
+    if (e.target !== e.currentTarget) return
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle() }
   }
-
-  const cardStyle = perfect ? {
-    background: 'linear-gradient(180deg,#FBF1D6 0%,#FBF5E8 55%)',
-    border: '1px solid rgba(190,124,42,0.45)',
-    boxShadow: '0 1px 2px rgba(60,40,15,0.06), 0 8px 22px -10px rgba(190,124,42,0.45)',
-  } : {
-    background: W_CARD,
-    border: `1px solid ${W_LINE}`,
-    boxShadow: '0 1px 2px rgba(60,40,15,0.06), 0 6px 16px -10px rgba(60,40,15,0.25)',
-  }
-
   function handleDelete(e) {
     e.stopPropagation()
     if (!confirmDelete) { setConfirmDelete(true); return }
@@ -356,76 +385,65 @@ function GameCard({ game, open, onToggle, onEdit, onDelete, vsResult, isPB, prev
   }
 
   return (
-    <div style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', ...cardStyle }}>
-      <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, background: accent }} />
-      <div style={{ padding: '13px 15px 13px 18px' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 13 }}>
-          <div onClick={onToggle} style={{ flex: '0 0 auto', cursor: 'pointer', minWidth: 58 }}>
-            <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 40, lineHeight: 0.85, letterSpacing: '-0.03em', color: scoreColor }}>
-              {game.total_score}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, fontFamily: "'JetBrains Mono', monospace", fontSize: 10.5, color: 'var(--sub)' }}>
-              <span>{timeStr}</span>
-              {game.player_label && (
-                <span style={{ padding: '1px 5px', borderRadius: 4, background: 'rgba(206,27,14,0.1)', color: 'var(--accent)', fontWeight: 700 }}>
-                  {game.player_label}
-                </span>
-              )}
-              {game.oil_type === 'sport' && (
-                <span style={{ padding: '1px 5px', borderRadius: 4, border: `1px solid ${W_LINE}`, color: 'var(--sub)', fontWeight: 700, letterSpacing: '0.06em' }}>
-                  SPORT
-                </span>
-              )}
-            </div>
+    <div
+      role="button"
+      tabIndex={0}
+      aria-expanded={open}
+      onClick={onToggle}
+      onKeyDown={handleKeyDown}
+      className="ss-game-card"
+      style={{ padding: 12, borderRadius: 12, background: 'var(--card)', border: '1px solid var(--line)', boxShadow: LIGHT_SHADOW }}
+    >
+      <div style={{ display: 'grid', gridTemplateColumns: '64px minmax(0, 1fr)', gap: 12, alignItems: 'start' }}>
+        <div>
+          <div style={{ fontFamily: GROTESK, fontWeight: 700, fontSize: 36, lineHeight: 1, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', color: scoreColor }}>
+            {game.total_score}
           </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 20, marginBottom: 8 }}>
-              <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ledger}</span>
-              <button
-                onClick={onToggle}
-                style={{ flexShrink: 0, width: 26, height: 26, borderRadius: 7, border: `1px solid ${W_LINE}`, background: W_INSET, display: 'grid', placeItems: 'center', cursor: 'pointer' }}
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" strokeWidth="2.5" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}>
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-              </button>
-            </div>
-            <div onClick={onToggle} style={{ cursor: 'pointer', marginTop: 1 }}>
-              {open || preview === 'summary'
-                ? <StatStrip stats={stats} compact />
-                : <MarksStrip frames={frames} />
-              }
-            </div>
+          <div style={{ marginTop: 6, fontSize: 12, color: 'var(--sub)', whiteSpace: 'nowrap' }}>{timeStr}</div>
+        </div>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 18, marginBottom: 8, lineHeight: 1.3 }}>
+            <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 14, fontWeight: 500, color: ledger?.color }}>
+              {ledger?.text}
+            </span>
+            {meta && <span style={{ fontSize: 12, color: 'var(--sub)', whiteSpace: 'nowrap' }}>{meta}</span>}
+            <svg className="ss-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </div>
+          {open || preview === 'summary'
+            ? <StatStrip stats={stats} compact />
+            : <MarksStrip frames={frames} />
+          }
+        </div>
+      </div>
+      {open && (
+        <div onClick={e => e.stopPropagation()} style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line)', cursor: 'default' }}>
+          <MiniGrid frames={frames} />
+          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            {confirmDelete ? (
+              <>
+                <button type="button" onClick={handleDelete} className="ss-chip" style={{ ...cardButton, flex: 1, border: 'none', background: 'var(--loss)', color: '#fff' }}>
+                  Delete game
+                </button>
+                <button type="button" onClick={handleCancelDelete} className="ss-chip" style={{ ...cardButton, flex: 1, border: '1px solid var(--border)', background: 'transparent', color: 'var(--sub)' }}>
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={handleEdit} className="ss-chip" style={{ ...cardButton, flex: 1, border: '1px solid var(--border)', background: 'transparent', color: 'var(--text)' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                  Edit game
+                </button>
+                <button type="button" onClick={handleDelete} aria-label="Delete game" title="Delete game" className="ss-chip" style={{ ...cardButton, width: 44, border: '1px solid var(--border)', background: 'transparent', color: 'var(--sub)' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /></svg>
+                </button>
+              </>
+            )}
           </div>
         </div>
-        {open && (
-          <div style={{ marginTop: 13, paddingTop: 13, borderTop: `1px solid ${W_FAINT}` }}>
-            <MiniGrid frames={frames} />
-            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-              {confirmDelete ? (
-                <>
-                  <button onClick={handleDelete} style={{ flex: 1, height: 38, borderRadius: 10, border: 'none', background: 'var(--loss)', color: '#fff', fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
-                    Confirm Delete
-                  </button>
-                  <button onClick={handleCancelDelete} style={{ flex: 1, height: 38, borderRadius: 10, border: `1px solid ${W_LINE}`, background: 'transparent', color: 'var(--sub)', fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button onClick={handleEdit} style={{ flex: 1, height: 38, borderRadius: 10, border: `1px solid ${W_LINE}`, background: 'transparent', color: 'var(--text)', fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
-                    Edit
-                  </button>
-                  <button onClick={handleDelete} style={{ width: 42, height: 38, borderRadius: 10, border: `1px solid ${W_LINE}`, background: 'transparent', color: 'var(--sub)', cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6M14 11v6" /></svg>
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+      )}
     </div>
   )
 }
@@ -442,7 +460,7 @@ function DaySection({ date, games, openGameId, onToggleGame, onEditGame, onDelet
   return (
     <div>
       <DayHeader label={label} games={games} stickyTop={dayTop} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {games.map(game => (
           <GameCard
             key={game.id}
@@ -512,10 +530,10 @@ function DateJumpPopover({ availableMonths, loadedMonths, onJump, onClose }) {
 
 // ── Upload modal ──────────────────────────────────────────────────────────────
 
-export function UploadModal({ session, profile, onClose, onSaved }) {
+export function UploadModal({ session, profile, initialFile, onSwitchMode, onClose, onSaved }) {
   const [phase, setPhase] = useState('input')
-  const [imageFile, setImageFile] = useState(null)
-  const [previewUrl, setPreviewUrl] = useState(null)
+  const [imageFile, setImageFile] = useState(initialFile ?? null)
+  const [previewUrl, setPreviewUrl] = useState(() => initialFile ? URL.createObjectURL(initialFile) : null)
   const [playerLabel, setPlayerLabel] = useState(() => {
     const prefs = loadUploadPrefs()
     return prefs?.myPlayerLabel ?? profile?.player_label ?? ''
@@ -624,6 +642,9 @@ export function UploadModal({ session, profile, onClose, onSaved }) {
 
   return (
     <ModalShell title="Upload Game" onClose={onClose}>
+      {/* Switching once parsed would throw away the parse and any frame edits */}
+      <UploadModeSwitch value="single" onChange={() => onSwitchMode(imageFile)} disabled={phase !== 'input'} />
+
       {previewUrl ? (
         <div className="relative mb-4">
           <img src={previewUrl} alt="Scorecard preview" className="h-40 w-full rounded-xl object-cover" />
@@ -891,7 +912,7 @@ function monthKeyToDate(key) {
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
-export default function MyGames({ session, oilFilter = 'all', opponentFilter = null, opponentName = null, refreshKey = 0, onOpenUpload, cardPreview = 'frames' }) {
+export default function MyGames({ session, oilFilter = 'all', opponentFilter = null, opponentName = null, refreshKey = 0, onOpenUpload, cardPreview = 'frames', timeFilter = 'all', onTimeFilterChange }) {
   // Lightweight metadata for ALL games — used for ribbon stats and PB set.
   // Does not include frames JSON, so it's fast even with thousands of games.
   const [allMeta, setAllMeta] = useState([])
@@ -914,29 +935,25 @@ export default function MyGames({ session, oilFilter = 'all', opponentFilter = n
 
   const [editingGame, setEditingGame] = useState(null)
   const [openGameId, setOpenGameId] = useState(null)
-  const [timeFilter, setTimeFilter] = useState(() => localStorage.getItem('ss_time_filter') ?? 'all')
   const [showLegend, setShowLegend] = useState(false)
   const [showDateJump, setShowDateJump] = useState(false)
 
   const sentinelRef = useRef(null)
-  const mainHeaderRef = useRef(null)
-  const [mainHeaderH, setMainHeaderH] = useState(0)
   // Refs for stable observer callbacks (avoids stale closures)
   const loadingMoreRef = useRef(false)
   const loadNextMonthRef = useRef(null)
 
   useEffect(() => { loadingMoreRef.current = loadingMore }, [loadingMore])
 
-  // Track the sticky main header's height so month/day headers stack correctly below it
-  useEffect(() => {
-    const el = mainHeaderRef.current
-    if (!el) return
-    const ro = new ResizeObserver(() => setMainHeaderH(mainHeaderRef.current?.offsetHeight ?? 0))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
+  // Time filter now lives in the header's filter sheet; close any open game when it changes
+  const [prevTimeFilter, setPrevTimeFilter] = useState(timeFilter)
+  if (prevTimeFilter !== timeFilter) {
+    setPrevTimeFilter(timeFilter)
+    setOpenGameId(null)
+  }
 
-  const monthTop = FIXED_H + mainHeaderH
+  // Nothing is pinned above the month divider any more, so it sits right under the top bar
+  const monthTop = FIXED_H
   const dayTop   = monthTop + MONTH_DIVIDER_H
 
   // The games shown in the feed
@@ -984,14 +1001,10 @@ export default function MyGames({ session, oilFilter = 'all', opponentFilter = n
   }
 
   async function fetchFilteredGames(filter) {
-    const now = new Date()
-    const { data } = await fetchAllRows(() => {
-      let query = applyOpponentFilter(applyOilFilter(supabase.from('games').select('*').eq('user_id', session.user.id), oilFilter), opponentFilter).order('played_at', { ascending: false })
-      if (filter === 'year') query = query.gte('played_at', new Date(now.getFullYear(), 0, 1).toISOString())
-      else if (filter === '3mo') query = query.gte('played_at', new Date(now - 90 * 86400000).toISOString())
-      else if (filter === '30d') query = query.gte('played_at', new Date(now - 30 * 86400000).toISOString())
-      return query
-    })
+    const { data } = await fetchAllRows(() => applyTimeFilter(
+      applyOpponentFilter(applyOilFilter(supabase.from('games').select('*').eq('user_id', session.user.id), oilFilter), opponentFilter).order('played_at', { ascending: false }),
+      filter,
+    ))
     return data ?? []
   }
 
@@ -1143,8 +1156,7 @@ export default function MyGames({ session, oilFilter = 'all', opponentFilter = n
     setShowDateJump(false)
 
     // Switch to all-time feed
-    setTimeFilter('all')
-    localStorage.setItem('ss_time_filter', 'all')
+    onTimeFilterChange?.('all')
     setOpenGameId(null)
 
     // Determine which months need to be loaded to reach the target.
@@ -1195,12 +1207,6 @@ export default function MyGames({ session, oilFilter = 'all', opponentFilter = n
 
   function toggleGame(id) {
     setOpenGameId(prev => prev === id ? null : id)
-  }
-
-  function changeTimeFilter(value) {
-    setTimeFilter(value)
-    localStorage.setItem('ss_time_filter', value)
-    setOpenGameId(null)
   }
 
   function handleGameUpdated(updatedGame) {
@@ -1322,149 +1328,99 @@ export default function MyGames({ session, oilFilter = 'all', opponentFilter = n
 
   // ── Render ────────────────────────────────────────────────────────────────────
 
-  return (
-    <div className="space-y-0" style={{ marginTop: -24 }}>
-
-      {/* ── Sticky main header ── */}
-      <div
-        ref={mainHeaderRef}
-        style={{
-          position: 'sticky',
-          top: FIXED_H,
-          zIndex: 18,
-          background: 'var(--bg)',
-          paddingTop: 8,
-          paddingBottom: 8,
-        }}
-      >
-
-      {/* Time filter pills + date-jump + legend */}
-      <div className="flex items-center gap-2 mb-3">
-        <div className="flex flex-1 gap-1 rounded-xl p-1" style={{ background: 'var(--elevated)', border: '1px solid var(--border)' }}>
-          {TIME_FILTERS.map(f => (
-            <button
-              key={f.key}
-              onClick={() => changeTimeFilter(f.key)}
-              className="flex-1 rounded-lg py-1.5 text-xs font-medium transition-all"
-              style={timeFilter === f.key ? {
-                background: 'color-mix(in srgb, var(--accent) 15%, transparent)',
-                color: 'var(--accent)',
-                border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)',
-              } : { color: 'var(--sub)', border: '1px solid transparent' }}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Date jump */}
-        <div className="relative shrink-0">
-          <button
-            onClick={() => { setShowDateJump(v => !v); setShowLegend(false) }}
-            title="Jump to month"
-            style={{
-              width: 28, height: 28, borderRadius: '50%',
-              border: showDateJump ? '1px solid var(--accent)' : `1px solid ${W_LINE}`,
-              background: showDateJump ? 'var(--accent)' : 'transparent',
-              color: showDateJump ? 'var(--acc-text)' : 'var(--sub)',
-              display: 'grid', placeItems: 'center', cursor: 'pointer',
-            }}
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="4" width="18" height="18" rx="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
-            </svg>
-          </button>
-          {showDateJump && (
-            <DateJumpPopover
-              availableMonths={availableMonths}
-              loadedMonths={loadedMonths}
-              onJump={jumpToMonth}
-              onClose={() => setShowDateJump(false)}
-            />
-          )}
-        </div>
-
-        {/* Legend */}
-        <div className="relative shrink-0">
-          <button
-            onClick={() => { setShowLegend(v => !v); setShowDateJump(false) }}
-            title="Score summary legend"
-            style={{
-              width: 28, height: 28, borderRadius: '50%',
-              border: showLegend ? '1px solid var(--accent)' : `1px solid ${W_LINE}`,
-              background: showLegend ? 'var(--accent)' : 'transparent',
-              color: showLegend ? 'var(--acc-text)' : 'var(--sub)',
-              display: 'grid', placeItems: 'center',
-              fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 12,
-              cursor: 'pointer',
-            }}
-          >?</button>
-          {showLegend && <LegendPopover onClose={() => setShowLegend(false)} />}
-        </div>
+  const monthTools = (
+    <div style={{ display: 'flex', gap: 2 }}>
+      <div className="relative">
+        <DividerButton open={showDateJump} onClick={() => { setShowDateJump(v => !v); setShowLegend(false) }} label="Jump to month">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+        </DividerButton>
+        {showDateJump && (
+          <DateJumpPopover
+            availableMonths={availableMonths}
+            loadedMonths={loadedMonths}
+            onJump={jumpToMonth}
+            onClose={() => setShowDateJump(false)}
+          />
+        )}
       </div>
+      <div className="relative">
+        <DividerButton open={showLegend} onClick={() => { setShowLegend(v => !v); setShowDateJump(false) }} label="Symbol legend">?</DividerButton>
+        {showLegend && <LegendPopover onClose={() => setShowLegend(false)} />}
+      </div>
+    </div>
+  )
 
-      {/* Ribbon stats */}
-      {!isLoading && ribbonStats && (
-        <div style={{ margin: '15px 0 0', display: 'flex', border: `1px solid ${W_HARD}`, borderRadius: 12, overflow: 'hidden', background: W_CARD, boxShadow: '0 1px 2px rgba(60,40,15,0.05)' }}>
-          {[
-            { k: 'GAMES',   v: ribbonStats.total,        badge: null },
-            { k: 'AVG',     v: ribbonStats.avgScore,     badge: null },
-            { k: 'BEST',    v: ribbonStats.bestScore,    badge: ribbonStats.perfectCount > 1 ? ribbonStats.perfectCount : null },
-            { k: 'STRIKES', v: ribbonStats.totalStrikes, badge: null },
-          ].map((r, i) => (
-            <div key={r.k} style={{ flex: 1, padding: '10px 0 11px', textAlign: 'center', borderLeft: i ? `1px solid ${W_FAINT}` : 'none' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, lineHeight: 1 }}>
-                <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em', color: r.k === 'BEST' && r.v === 300 ? AMBER : 'var(--text)' }}>
-                  {r.v}
-                </span>
-                {r.badge && (
-                  <span title={`${r.badge} perfect games logged`} style={{ display: 'inline-flex', alignItems: 'center', gap: 2, fontFamily: "'JetBrains Mono', monospace", fontSize: 9.5, fontWeight: 700, color: AMBER, background: 'rgba(190,124,42,0.14)', border: '1px solid rgba(190,124,42,0.32)', borderRadius: 999, padding: '1px 5px 1px 4px' }}>
-                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z" /></svg>
-                    {r.badge}
-                  </span>
-                )}
-              </div>
-              <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 8.5, fontWeight: 700, letterSpacing: '0.1em', color: 'var(--sub)', marginTop: 4 }}>{r.k}</div>
+  const emptyState = (title, body, action) => (
+    <div className="flex flex-col items-center px-4 py-16 text-center">
+      <p className="text-[17px] font-semibold" style={{ fontFamily: GROTESK, color: 'var(--text)' }}>{title}</p>
+      {body && <p className="mt-1 text-sm" style={{ color: 'var(--sub)' }}>{body}</p>}
+      {action}
+    </div>
+  )
+
+  const skeleton = (style) => <div style={{ background: 'var(--elevated)', borderRadius: 4, ...style }} />
+
+  return (
+    <div style={{ marginTop: -24, paddingTop: 12 }}>
+
+      {/* Summary cards */}
+      {isLoading ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
+          {[0, 1, 2, 3].map(i => (
+            <div key={i} style={{ padding: 8, borderRadius: 10, background: 'var(--card)', border: '1px solid var(--line)' }}>
+              {skeleton({ height: 22, width: 36 })}
+              {skeleton({ height: 11, width: 44, marginTop: 6 })}
             </div>
           ))}
         </div>
+      ) : ribbonStats && (
+        <SummaryCards stats={ribbonStats} />
       )}
 
-      </div>{/* end sticky main header */}
-
       {/* Game list */}
-      {isLoading ? (
-        <div className="flex justify-center py-16 text-sm" style={{ color: 'var(--sub)' }}>Loading games…</div>
-      ) : !hasAnyGames && (oilFilter !== 'all' || opponentFilter) ? (
-        <div className="flex justify-center py-10 text-sm mt-6" style={{ color: 'var(--sub)' }}>
-          No {filteredNoun('games', oilFilter, opponentName)} yet
-        </div>
-      ) : !hasAnyGames ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl py-16 mt-6" style={{ border: '2px dashed var(--border)' }}>
-          <p className="text-sm font-medium" style={{ color: 'var(--sub)' }}>No games recorded yet</p>
-          <p className="mt-1 text-xs" style={{ color: 'color-mix(in srgb, var(--sub) 60%, transparent)' }}>
-            Upload a photo of your scorecard to get started
-          </p>
-          {onOpenUpload && (
-            <button onClick={onOpenUpload} className="mt-4 rounded-xl px-4 py-2 text-sm font-semibold transition-all active:scale-[0.98]" style={{ background: 'var(--accent)', color: 'var(--acc-text)' }}>
-              Upload your first game
-            </button>
-          )}
-        </div>
-      ) : isFilterLoading ? (
-        <div className="flex justify-center py-16 text-sm" style={{ color: 'var(--sub)' }}>Loading…</div>
-      ) : displayGames.length === 0 ? (
-        <div className="flex justify-center py-10 text-sm mt-6" style={{ color: 'var(--sub)' }}>
-          No {filteredNoun('games', oilFilter, opponentName)} in this period
-        </div>
-      ) : (
+      {isLoading || isFilterLoading ? (
         <div style={{ marginTop: 8 }}>
+          {skeleton({ height: 12, width: 96, margin: '12px 0' })}
+          {skeleton({ height: 20, width: 120, marginBottom: 8 })}
+          {skeleton({ height: 64, borderRadius: 12, marginBottom: 12 })}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {[0, 1, 2].map(i => (
+              <div key={i} style={{ display: 'grid', gridTemplateColumns: '64px 1fr', gap: 12, padding: 12, borderRadius: 12, background: 'var(--card)', border: '1px solid var(--line)' }}>
+                <div>{skeleton({ height: 36, width: 60 })}{skeleton({ height: 12, width: 48, marginTop: 8 })}</div>
+                <div>{skeleton({ height: 14, width: '60%', marginBottom: 8 })}{skeleton({ height: 42, borderRadius: 6 })}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : !hasAnyGames && (oilFilter !== 'all' || opponentFilter) ? (
+        emptyState(`No ${filteredNoun('games', oilFilter, opponentName)} yet`, 'Change the filters to see your other games.')
+      ) : !hasAnyGames ? (
+        emptyState(
+          'No games yet',
+          'Take a photo of the lane screen and the scores fill in for you.',
+          onOpenUpload && (
+            <button onClick={onOpenUpload} className="mt-4 rounded-lg px-4 py-2 text-sm font-semibold transition-transform active:scale-[0.98]" style={{ background: 'var(--accent)', color: 'var(--acc-text)' }}>
+              Upload a scorecard
+            </button>
+          ),
+        )
+      ) : displayGames.length === 0 ? (
+        emptyState(
+          `No ${filteredNoun('games', oilFilter, opponentName)} in the last ${timeLabel(timeFilter).toLowerCase()}`.replace('in the last this year', 'this year'),
+          null,
+          onTimeFilterChange && (
+            <button onClick={() => onTimeFilterChange('all')} className="ss-chip mt-4 rounded-lg px-4 py-2 text-sm font-semibold" style={{ border: '1px solid var(--border)', color: 'var(--text)' }}>
+              Show all time
+            </button>
+          ),
+        )
+      ) : (
+        <div style={{ marginTop: 4 }}>
           {daysByMonth.map(({ key, label, dayGroups }, mi) => (
             <div key={key} id={`month-${key}`}>
-              <MonthDivider label={label} stickyTop={monthTop} />
+              <MonthDivider label={label} stickyTop={monthTop} tools={mi === 0 ? monthTools : null} />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
                 {dayGroups.map(({ date, games: dayGames }) => (
                   <DaySection
@@ -1481,16 +1437,7 @@ export default function MyGames({ session, oilFilter = 'all', opponentFilter = n
           {/* Infinite scroll sentinel — only in all-time mode */}
           {timeFilter === 'all' && (
             <div ref={sentinelRef} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 56, marginTop: 8 }}>
-              {loadingMore && (
-                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', color: 'var(--sub)' }}>
-                  LOADING…
-                </span>
-              )}
-              {!loadingMore && !nextMonthToLoad && allMeta.length > 0 && (
-                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', color: W_FAINT }}>
-                  ALL GAMES LOADED
-                </span>
-              )}
+              {loadingMore && <span style={{ fontSize: 12, color: 'var(--sub)' }}>Loading earlier games…</span>}
             </div>
           )}
         </div>

@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react'
-import { useVsSession } from '../lib/useVsSession'
 import { opponentName } from '../lib/opponentFilter'
 import {
   sessionStandings, sessionTotals, sessionLabel, recordText, margin, isLive, canContinue,
@@ -255,8 +254,9 @@ function TrackerSheet({ session, standings, now, userId, onClose }) {
 
 // Floating VS standings on every page while there's a VS game in the last 24 hours.
 // Deliberately ignores the header's oil/opponent filters: it always shows the live session.
-export default function VSTrackerPill({ userId, refreshKey }) {
-  const { session, now, flashId, hasUnseen, markSeen } = useVsSession(userId, refreshKey)
+// vsSession is useVsSession's result, owned by Layout so the upload button can read it too.
+export default function VSTrackerPill({ userId, vsSession }) {
+  const { session, now, flashId, hasUnseen, markSeen } = vsSession
   const [open, setOpen] = useState(false)
   const pillRef = useRef(null)
   const closeRef = useRef(null)

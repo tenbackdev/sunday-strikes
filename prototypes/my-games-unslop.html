@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Games Filters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --chrome-bg: #e7dcc0; --chrome-text: #1a1510; --chrome-sub: #6b5434; --chrome-border: #cdbb92;
+  --spring: cubic-bezier(.34,1.56,.64,1); --ease: cubic-bezier(.32,.72,0,1);
+}
+.phone {
+  --bg: #f2e8cf; --header: rgba(255,253,248,.96); --card: #fffdf8; --inset: #f6eed9;
+  --elevated: #f0e4cc; --border: #d8c8a2; --line: #e4d6b4; --text: #1a1510; --sub: #7a5e38;
+  --accent: #cc1507; --acc-text: #fffdf8; --strike: #cc1507; --spare: #1a60a8;
+  --win: #1a6b2e; --loss: #b91c1c; --gold: #a86a1c; --hover: rgba(122,94,56,.07);
+  --shadow-card: 0 1px 2px rgba(60,40,15,.06);
+  --shadow-float: 0 2px 6px rgba(0,0,0,.10), 0 8px 24px rgba(0,0,0,.08);
+  --shadow-accent: 0 0 0 1px rgba(204,21,7,.2), 0 2px 10px rgba(204,21,7,.15);
+}
+.theme-cosmic .phone {
+  --bg: #06061a; --header: rgba(10,10,42,.92); --card: #0f0f38; --inset: #0b0b2c;
+  --elevated: #080820; --border: #1a1a5a; --line: #1a1a52; --text: #ddefff; --sub: #6b8db8;
+  --accent: #00d4ff; --acc-text: #06061a; --strike: #ff4569; --spare: #b44fff;
+  --win: #00e676; --loss: #ff4569; --gold: #ffc94d; --hover: rgba(107,141,184,.10);
+  --shadow-card: 0 1px 2px rgba(0,0,0,.5);
+  --shadow-float: 0 2px 6px rgba(0,0,0,.7), 0 8px 24px rgba(0,0,0,.4);
+  --shadow-accent: 0 0 0 1px rgba(0,212,255,.3), 0 2px 12px rgba(0,212,255,.2);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--chrome-bg); color: var(--chrome-text); font: 14px/1.6 Inter, system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+button:focus-visible { outline: 2px solid var(--accent, #cc1507); outline-offset: 2px; }
+
+/* ---------- control panel ---------- */
+.panel { max-width: 1240px; margin: 0 auto; padding: 24px 16px 8px; }
+.panel h1 { font: 400 40px/1 'Bebas Neue', sans-serif; letter-spacing: .01em; margin: 0 0 4px; }
+.lede { margin: 0 0 16px; color: var(--chrome-sub); max-width: 80ch; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 16px; }
+.toolbar > span { font-size: 13px; color: var(--chrome-sub); }
+.seg { display: inline-flex; border: 1px solid var(--chrome-border); border-radius: 8px; overflow: hidden; }
+.seg button { background: #f6eedb; padding: 6px 12px; font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--chrome-border); }
+.seg button[aria-pressed="true"] { background: #1a1510; color: #fffdf8; }
+@media (hover: hover) { .seg button[aria-pressed="false"]:hover { background: #efe4c9; } }
+.seg button:active { opacity: .7; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.note { background: #f6eedb; border: 1px solid var(--chrome-border); border-radius: 10px; padding: 12px 16px; font-size: 13px; line-height: 1.55; }
+.note h2 { margin: 0 0 4px; font: 600 15px/1.4 'Space Grotesk', sans-serif; }
+.note p { margin: 0 0 6px; }
+.note ul { margin: 0; padding-left: 18px; }
+.note li + li { margin-top: 2px; }
+
+/* ---------- phones ---------- */
+.stage { display: flex; justify-content: center; gap: 40px; flex-wrap: wrap; padding: 0 16px 48px; }
+.device { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 375px; }
+.device-label { font: 600 15px/1.3 'Space Grotesk', sans-serif; text-align: center; }
+.device-label small { display: block; font: 400 13px/1.4 Inter, sans-serif; color: var(--chrome-sub); }
+.phone { position: relative; width: 100%; height: 780px; border-radius: 32px; overflow: hidden; background: var(--bg); color: var(--text); box-shadow: 0 0 0 8px #1a1510, 0 2px 8px rgba(40,25,5,.12), 0 24px 60px rgba(40,25,5,.25); display: flex; flex-direction: column; }
+.appbar { position: relative; height: 56px; flex-shrink: 0; background: var(--header); border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 0 16px; z-index: 8; }
+.appbar .ttl { font: 400 22px/1 'Bebas Neue', sans-serif; letter-spacing: .03em; text-align: center; }
+.appbar .me { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--acc-text); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.appbar .right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.scroll { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable; padding: 0 16px 96px; position: relative; }
+.fab { position: absolute; right: 24px; bottom: 24px; width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--acc-text); display: grid; place-items: center; box-shadow: var(--shadow-accent); z-index: 6; transition: transform 200ms var(--spring); }
+.fab:active { transform: scale(.94); }
+.icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+/* ---------- shared pieces ---------- */
+.num { font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; }
+.lbl { font-size: 12px; color: var(--sub); line-height: 1.3; }
+.iconbtn { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--sub); font: 700 13px/1 'Space Grotesk', sans-serif; }
+.iconbtn[aria-expanded="true"] { background: var(--text); color: var(--bg); }
+@media (hover: hover) { .iconbtn[aria-expanded="false"]:hover { background: var(--hover); color: var(--text); } }
+.iconbtn:active { transform: scale(.94); }
+.x { color: var(--strike); } .s { color: var(--spare); } .g { color: var(--sub); opacity: .6; }
+.win { color: var(--win); } .loss { color: var(--loss); } .gold { color: var(--gold); }
+.ring { display: inline-grid; place-items: center; align-self: center; width: 15px; height: 15px; margin: 0 -2px; line-height: 1; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--loss); }
+.bl > span { display: inline-flex; align-items: center; }
+
+/* Sticky stack: --ctl is the height of whatever filter bar a version pins at the top */
+.month { position: sticky; top: var(--ctl); z-index: 3; background: var(--bg); height: 36px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--sub); }
+.month .rule { flex: 1; height: 1px; background: var(--line); }
+.month .tools { display: flex; gap: 2px; }
+.month .tools > div { position: relative; }
+
+/* popovers and menus */
+.pop { position: absolute; top: calc(100% + 6px); z-index: 9; min-width: 200px; max-width: 290px; padding: 6px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-float); animation: pop 160ms var(--ease) both; }
+.pop.r { right: 0; } .pop.l { left: 0; }
+@keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.pop .sec { padding: 6px 8px 4px; font-size: 12px; font-weight: 600; color: var(--sub); }
+.opt { width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; font-size: 14px; }
+.opt > span:not(.av):not(.n) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chiprow .pop.r[role="listbox"] { width: 270px; }
+.opt .n { margin-left: auto; font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.opt[aria-selected="true"] { color: var(--accent); font-weight: 600; }
+.opt[aria-selected="true"] .n { color: var(--accent); }
+@media (hover: hover) { .opt:hover { background: var(--hover); } }
+.opt:active { transform: scale(.98); }
+.av { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; }
+.legend div { display: grid; grid-template-columns: 24px 1fr; gap: 8px; padding: 2px 8px; font-size: 14px; line-height: 1.7; }
+.legend b { font: 700 14px 'JetBrains Mono', monospace; text-align: center; color: var(--sub); }
+.pills { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--elevated); }
+.pills button { flex: 1; text-align: center; padding: 6px 8px; border-radius: 7px; font-size: 13px; font-weight: 500; color: var(--sub); white-space: nowrap; }
+.pills button[aria-pressed="true"] { background: var(--card); color: var(--text); font-weight: 600; box-shadow: var(--shadow-card); }
+@media (hover: hover) { .pills button[aria-pressed="false"]:hover { color: var(--text); } }
+.pills button:active { opacity: .7; }
+
+/* Frame strip on the card */
+.marks { display: grid; grid-template-columns: repeat(9, 1fr) 1.5fr; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--inset); }
+.marks > div + div { border-left: 1px solid var(--line); }
+.marks .fn { text-align: center; font: 500 9px/16px 'JetBrains Mono', monospace; color: var(--sub); border-bottom: 1px solid var(--line); background: var(--elevated); }
+.marks .bl { display: flex; justify-content: center; gap: 4px; font: 600 12px/24px 'JetBrains Mono', monospace; }
+.grid { display: grid; grid-template-columns: repeat(9, 1fr) 1.5fr; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--card); }
+.grid > div { text-align: center; }
+.grid > div + div { border-left: 1px solid var(--line); }
+.grid .fn { font: 500 9px/16px 'JetBrains Mono', monospace; color: var(--sub); background: var(--elevated); }
+.grid .bl { display: flex; justify-content: center; gap: 4px; font: 600 12px/22px 'JetBrains Mono', monospace; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.grid .rs { font: 700 12px/20px 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; }
+.strip { display: grid; grid-template-columns: repeat(6, 1fr); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--card); margin-top: 8px; }
+.strip > div { text-align: center; padding: 4px 0; }
+.strip > div + div { border-left: 1px solid var(--line); }
+.strip .k { font: 700 10px/1.4 'JetBrains Mono', monospace; color: var(--sub); }
+.strip .v { font: 700 14px/1.2 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; }
+
+/* Overall summary: four cards */
+/* minmax(0, 1fr) keeps the four cards equal no matter what's inside them */
+.ribbon { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
+.ribbon > div { min-width: 0; padding: 8px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-card); }
+.ribbon .v { font: 700 22px/1.1 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.ribbon .k { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 3px; font-size: 11px; color: var(--sub); line-height: 1.4; margin-top: 2px; white-space: nowrap; }
+.ribbon .perf { display: inline-flex; align-items: center; gap: 2px; font: 700 11px/1 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; color: var(--gold); }
+.ribbon .perf svg { width: 9px; height: 9px; fill: currentColor; flex-shrink: 0; }
+
+/* Day header: the current design */
+.day { margin-bottom: 24px; }
+.dayhead { position: sticky; top: calc(var(--ctl) + 36px); z-index: 2; background: var(--bg); padding-bottom: 12px; }
+.dayhead .t { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.dayhead h3 { margin: 0; font: 700 17px/1.3 'Space Grotesk', sans-serif; letter-spacing: -.01em; }
+.dayhead .count { font: 700 11px/1.5 'JetBrains Mono', monospace; color: var(--sub); background: var(--inset); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
+.dayhead .t::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.band { display: flex; align-items: stretch; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--card); box-shadow: var(--shadow-card); }
+.band .avg { padding: 8px 16px; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid var(--line); background: var(--inset); }
+.band .avg .v { font: 700 30px/.9 'Space Grotesk', sans-serif; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.band .avg .k { font: 700 8px/1 'JetBrains Mono', monospace; letter-spacing: .16em; color: var(--sub); margin-top: 6px; }
+.band .hilo { padding: 0 12px; display: flex; flex-direction: column; justify-content: center; gap: 8px; border-right: 1px solid var(--line); }
+.band .hilo div { display: flex; align-items: baseline; gap: 8px; }
+.band .hilo .k { font: 700 9px/1 'JetBrains Mono', monospace; letter-spacing: .08em; color: var(--sub); width: 14px; }
+.band .hilo .k.hi { color: var(--win); }
+.band .hilo .v { font: 700 15px/1 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; }
+.band .bits { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); align-content: center; gap: 6px 0; padding: 8px 4px; }
+.band .bits div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.band .bits .k { font: 700 9px/1 'JetBrains Mono', monospace; }
+.band .bits .v { font: 700 14px/1 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; }
+
+/* Game card: strip now runs to the card's right edge, under the chevron */
+.games { display: flex; flex-direction: column; gap: 8px; }
+.card { display: block; width: 100%; padding: 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-card); cursor: pointer; }
+@media (hover: hover) { .card:hover { border-color: var(--border); background: color-mix(in srgb, var(--card) 94%, var(--sub)); } }
+.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card .top { display: grid; grid-template-columns: 64px 1fr; gap: 0 12px; align-items: start; }
+.card .score { font-size: 36px; font-weight: 700; line-height: 1; letter-spacing: -.03em; }
+.card .time { font-size: 12px; color: var(--sub); margin-top: 6px; white-space: nowrap; }
+.card .ledger { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.3; min-height: 18px; margin-bottom: 8px; }
+.card .ledger .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.card .ledger .meta { font-size: 12px; color: var(--sub); white-space: nowrap; }
+.card .chev { color: var(--sub); transition: transform 200ms var(--spring); }
+.card[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.card .open { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); cursor: default; }
+.actions { display: flex; gap: 8px; margin-top: 12px; }
+.btn { height: 40px; border-radius: 8px; padding: 0 16px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn.line { border: 1px solid var(--border); flex: 1; }
+.btn.quiet { color: var(--sub); border: 1px solid var(--border); width: 44px; padding: 0; }
+.btn.danger { background: var(--loss); color: #fff; flex: 1; }
+.btn.fill { background: var(--accent); color: var(--acc-text); }
+.btn.ghost { color: var(--sub); }
+@media (hover: hover) { .btn.line:hover, .btn.quiet:hover, .btn.ghost:hover { background: var(--hover); } .btn.danger:hover, .btn.fill:hover { opacity: .9; } }
+.btn:active { transform: scale(.97); }
+.empty { text-align: center; padding: 64px 16px; }
+.empty h3 { margin: 0 0 4px; font: 600 17px/1.3 'Space Grotesk', sans-serif; }
+.empty p { margin: 0 0 16px; color: var(--sub); }
+.sk { background: var(--elevated); border-radius: 4px; }
+
+/* ---------- Option 1: one row of filter chips ---------- */
+.chiprow { position: sticky; top: 0; z-index: 5; background: var(--bg); height: 52px; display: flex; align-items: center; gap: 8px; }
+.chiprow > div { position: relative; }
+.chip { height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); font-size: 13px; font-weight: 500; white-space: nowrap; max-width: 150px; }
+.chip span { overflow: hidden; text-overflow: ellipsis; }
+.chip .icon { width: 12px; height: 12px; stroke-width: 2.5; color: var(--sub); transition: transform 150ms var(--ease); }
+.chip[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.chip.on { background: color-mix(in srgb, var(--accent) 12%, var(--card)); border-color: color-mix(in srgb, var(--accent) 40%, transparent); color: var(--accent); }
+.chip.on .icon { color: var(--accent); }
+@media (hover: hover) { .chip:hover { border-color: var(--sub); } }
+.chip:active { transform: scale(.96); }
+
+/* ---------- Option 2: one Filters button and a sheet ---------- */
+.fbtn { position: relative; height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 13px; font-weight: 600; color: var(--sub); }
+.fbtn.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.fbtn .badge { min-width: 18px; height: 18px; border-radius: 9px; padding: 0 5px; background: var(--accent); color: var(--acc-text); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+@media (hover: hover) { .fbtn:hover { color: var(--text); } }
+.fbtn:active { transform: scale(.96); }
+.fbtn.icon-only { width: 36px; padding: 0; justify-content: center; }
+.fbtn .badge.dot { position: absolute; top: -5px; right: -5px; box-shadow: 0 0 0 2px var(--header); }
+.fbtn.named { max-width: 168px; }
+.fbtn.named span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.appbar.left { grid-template-columns: auto 1fr auto; }
+.appbar.left .ttl { text-align: left; }
+.ttlbtn { display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 190px; padding: 2px 8px; border-radius: 8px; }
+.ttlbtn .ttl { line-height: 1; }
+.ttlbtn .sub { max-width: 100%; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; line-height: 1.3; color: var(--accent); }
+@media (hover: hover) { .ttlbtn:hover { background: var(--hover); } }
+.ttlbtn:active { transform: scale(.97); }
+.applied { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0 4px; }
+.applied button { height: 28px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.applied button .icon { width: 12px; height: 12px; stroke-width: 2.5; }
+.applied .clear { color: var(--sub); background: none; }
+@media (hover: hover) { .applied button:hover { opacity: .8; } }
+.applied button:active { transform: scale(.96); }
+.scrim { position: absolute; inset: 0; z-index: 10; background: rgba(0,0,0,.45); animation: fade 180ms ease both; }
+@keyframes fade { from { opacity: 0; } }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; max-height: 85%; display: flex; flex-direction: column; background: var(--card); border-radius: 20px 20px 0 0; box-shadow: var(--shadow-float); animation: up 260ms var(--ease) both; }
+@keyframes up { from { transform: translateY(100%); } }
+.sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--border); margin: 8px auto 0; }
+.sheet .hd { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px 0; }
+.sheet .hd h3 { margin: 0; font: 600 17px/1.3 'Space Grotesk', sans-serif; }
+.sheet .body { overflow-y: auto; padding: 8px 16px 16px; }
+.sheet .body h4 { margin: 16px 0 8px; font-size: 12px; font-weight: 600; color: var(--sub); }
+.sheet .ft { display: flex; gap: 8px; padding: 12px 16px 24px; border-top: 1px solid var(--line); }
+.sheet .ft .fill { flex: 1; }
+
+/* ---------- Option 3: time on the summary, oil + opponent in the header ---------- */
+.scope { display: flex; align-items: center; justify-content: space-between; height: 48px; }
+.scope > div { position: relative; }
+.scopebtn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; margin-left: -8px; border-radius: 8px; font: 600 17px/1.3 'Space Grotesk', sans-serif; }
+.scopebtn .icon { color: var(--sub); transition: transform 150ms var(--ease); }
+.scopebtn[aria-expanded="true"] .icon { transform: rotate(180deg); }
+@media (hover: hover) { .scopebtn:hover { background: var(--hover); } }
+.scopebtn:active { transform: scale(.97); }
+.hfbtn { height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 12px; font-weight: 600; color: var(--sub); max-width: 120px; }
+.hfbtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hfbtn.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+@media (hover: hover) { .hfbtn:hover { color: var(--text); } }
+.hfbtn:active { transform: scale(.96); }
+.hpanel { top: calc(100% + 8px); right: 0; width: 248px; padding: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="panel">
+  <h1>My Games: filter indicator</h1>
+  <p class="lede">The Filters button and sheet, with no filter chips on the page. The two phones differ only in how the header shows which filters are set. Tap the filter button to set some. The filters work on the mock games, and Sport oil with Patrick shows the empty state.</p>
+  <div class="toolbar">
+    <span>Theme</span>
+    <div class="seg" id="theme">
+      <button aria-pressed="true" data-v="classic">Classic Lanes</button>
+      <button aria-pressed="false" data-v="cosmic">Cosmic</button>
+    </div>
+    <span>State</span>
+    <div class="seg" id="state">
+      <button aria-pressed="true" data-v="feed">Games</button>
+      <button aria-pressed="false" data-v="loading">Loading</button>
+      <button aria-pressed="false" data-v="none">No games yet</button>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note">
+      <h2>Same in both</h2>
+      <ul>
+        <li>The frame strip now runs to the card's right edge. The chevron moved up onto the result line, so the frames aren't squeezed.</li>
+        <li>The summary uses cards. The numbers are larger (22px) and the labels smaller (11px).</li>
+        <li>With two or more 300s, Best shows the gold star and the count, as it does today. The mock data now has two.</li>
+        <li>Jump to month and the "?" legend moved onto the month heading, next to what they act on.</li>
+        <li>No time pills or filter row on the page, so the summary cards sit right under the header.</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h2>Filters button: two ways to show what's set</h2>
+      <p>Both open the same sheet, and nothing about filters appears on the page itself. With nothing set, the header looks the same as it does with no filters at all.</p>
+      <p><b>2a. Under the title.</b> The filter button is just the icon with a count badge. When something is set, a red line under "My Games" lists it, for example "vs Patrick, Sport oil, 30 days". Tapping that line also opens the sheet. Your header already shows "vs Patrick" there on phones today, so this extends a pattern you have.</p>
+      <p><b>2b. On the button.</b> The title moves to the left, and the button names the first filter plus a count of the rest, for example "vs Patrick +2". The full list is in the sheet and in the button's accessible name.</p>
+    </div>
+    <div class="note">
+      <h2>My pick: 2a</h2>
+      <ul>
+        <li>It shows every active filter, not just the first one.</li>
+        <li>The title stays centered, so this page matches the other pages.</li>
+        <li>2b is easier to spot as the control, but "+2" makes you open the sheet to see what the other two are.</li>
+        <li>Try setting all three filters: with a long opponent name, 2a cuts the line off with "…" and 2b still shows "+2".</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="device"><div class="device-label">2a. Under the title<small>A line under "My Games" lists what's set</small></div><div class="phone" id="phone1"></div></div>
+</div>
+
+<script>
+// ---------- mock data ----------
+const RAW = [
+  { at: '2026-12-30T21:14', f: 'X X 9/ X 81 X X 9/ X X9/', vs: { opp: 'Patrick', delta: -24 } },
+  { at: '2026-12-30T20:31', f: '8/ 7- 9/ X 63 8/ 9- X 72 9/8', vs: { opp: 'Patrick', delta: 8 } },
+  { at: '2026-12-30T19:48', f: 'X 9/ 8- X X 9/ 7/ X 9- X8/', edited: true },
+  { at: '2026-12-27T20:52', f: 'X X X X X X X X X XXX' },
+  { at: '2026-12-27T20:05', f: '9/ X 8/ 9- X X 72 9/ X 9/X' },
+  { at: '2026-12-27T19:20', f: 'X X X 9/ X X 8/ X X XX9', pb: true },
+  { at: '2026-12-20T21:02', f: '7/ 9- X 8/ 5s1 X 9/ 7- X 9/7', sport: true },
+  { at: '2026-12-20T20:18', f: '8- 9/ 7- X 6s/ 8/ 9- 7/ X 81', sport: true },
+  { at: '2026-12-20T19:35', f: 'X 9/ 9- X 7/ 8- X 9/ 72 X9-', vs: { opp: 'Alexandria Montgomery-Reyes', delta: 17 } },
+  { at: '2026-11-29T20:40', f: 'X X X X X X X X X XXX', sport: true },
+  { at: '2026-11-29T19:55', f: '9- 8/ X 7- 9/ X 63 X 9/ 8/X', sport: true },
+]
+const TODAY = new Date('2026-12-30T22:00')
+const OPPONENTS = [{ name: 'Patrick', color: '#2f6f9f' }, { name: 'Alexandria Montgomery-Reyes', color: '#8a4fb0' }]
+
+function pins(ch, prev) { return ch === 'X' ? 10 : ch === '/' ? 10 - prev : ch === '-' ? 0 : +ch }
+function parseGame(str) {
+  const frames = str.split(' ').map((s, i) => ({ frame: i + 1, balls: s.replace('s', '').split(''), split: s.includes('s') }))
+  const rolls = [], starts = []
+  frames.forEach(fr => {
+    starts.push(rolls.length)
+    let prev = 0
+    fr.balls.forEach(b => { const p = pins(b, prev); rolls.push(p); prev = (b === 'X' || b === '/') ? 0 : p })
+  })
+  let run = 0
+  frames.forEach((fr, i) => {
+    const s = starts[i], b = fr.balls
+    let pts
+    if (i === 9) pts = b.reduce((t, _, k) => t + rolls[s + k], 0)
+    else if (b[0] === 'X') pts = 10 + rolls[s + 1] + rolls[s + 2]
+    else if (b[1] === '/') pts = 10 + rolls[s + 2]
+    else pts = rolls[s] + rolls[s + 1]
+    run += pts
+    fr.running = run
+  })
+  const all = frames.flatMap(f => f.balls)
+  let lead = 0
+  for (const b of all) { if (b === 'X') lead++; else break }
+  return {
+    frames, total: run,
+    stats: {
+      strikes: all.filter(b => b === 'X').length,
+      spares: all.filter(b => b === '/').length,
+      opens: frames.filter(f => !f.balls.slice(0, 2).some(b => b === 'X' || b === '/')).length,
+      splits: frames.filter(f => f.split).length,
+      conv: frames.filter(f => f.split && f.balls.includes('/')).length,
+      run: Math.min(lead, 12),
+    },
+  }
+}
+const GAMES = RAW.map((r, i) => {
+  const g = parseGame(r.f)
+  const vs = r.vs ? { opp: r.vs.opp, oppScore: g.total + r.vs.delta } : null
+  return { id: i, at: new Date(r.at), ...g, vs, edited: !!r.edited, oil: r.sport ? 'sport' : 'house', pb: !!r.pb }
+})
+
+// ---------- formatting ----------
+const timeStr = d => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+const dayLabel = d => d.toDateString() === TODAY.toDateString() ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+const monthLabel = d => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+const fmt = n => n.toLocaleString('en-US')
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const first = name => name.split(' ')[0]
+
+function scoreClass(g) {
+  if (g.total === 300) return 'gold'
+  if (!g.vs) return ''
+  return g.total > g.vs.oppScore ? 'win' : g.total < g.vs.oppScore ? 'loss' : ''
+}
+function ledger(g) {
+  if (g.total === 300) return { text: 'Perfect game', cls: 'gold' }
+  if (g.vs) {
+    const d = g.total - g.vs.oppScore
+    if (d > 0) return { text: `Beat ${g.vs.opp} by ${d}`, cls: 'win' }
+    if (d < 0) return { text: `Lost to ${g.vs.opp} by ${-d}`, cls: 'loss' }
+    return { text: `Tied ${g.vs.opp}`, cls: '' }
+  }
+  if (g.pb) return { text: 'Personal best', cls: 'gold' }
+  return null
+}
+const meta = g => [g.oil === 'sport' && 'Sport oil', g.edited && 'Edited'].filter(Boolean).join(', ')
+function ballHTML(b, fr, k) {
+  const cls = b === 'X' ? 'x' : b === '/' ? 's' : b === '-' ? 'g' : ''
+  const ch = b === '-' ? '–' : b
+  const ring = fr.split && k === 0 && b !== 'X'
+  return `<span class="${cls}">${ring ? `<span class="ring">${ch}</span>` : ch}</span>`
+}
+const marks = g => `<div class="marks" aria-label="Frames">${g.frames.map(fr => `<div><div class="fn">${fr.frame}</div><div class="bl">${fr.balls.map((b, k) => ballHTML(b, fr, k)).join('')}</div></div>`).join('')}</div>`
+const fullGrid = g => `<div class="grid">${g.frames.map(fr => `<div><div class="fn">${fr.frame}</div><div class="bl">${fr.balls.map((b, k) => ballHTML(b, fr, k)).join('')}</div><div class="rs">${fr.running}</div></div>`).join('')}</div>`
+function sumStats(games) {
+  const t = { strikes: 0, spares: 0, opens: 0, splits: 0, conv: 0, run: 0 }
+  games.forEach(g => { for (const k in t) t[k] = k === 'run' ? Math.max(t.run, g.stats.run) : t[k] + g.stats[k] })
+  const scores = games.map(g => g.total)
+  return { ...t, avg: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length), hi: Math.max(...scores), lo: Math.min(...scores), perfect: scores.filter(s => s === 300).length }
+}
+const BITS = [['X', 'strikes', 'var(--strike)'], ['/', 'spares', 'var(--spare)'], ['–', 'opens', 'var(--sub)'], ['#', 'run', 'var(--sub)'], ['S', 'splits', 'var(--sub)'], ['S/', 'conv', 'var(--win)']]
+
+// ---------- icons and filter vocab ----------
+const ICONS = {
+  menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/>',
+  trash: '<path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4h6v2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  close: '<path d="M18 6 6 18M6 6l12 12"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 20a6.5 6.5 0 0 0-2.5-5.1"/>',
+}
+const icon = (n, size = 16, sw = 2) => `<svg class="icon" viewBox="0 0 24 24" style="width:${size}px;height:${size}px;stroke-width:${sw}" aria-hidden="true">${ICONS[n]}</svg>`
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg>'
+const TIME = [['all', 'All time'], ['year', 'This year'], ['3mo', 'Last 3 months'], ['30d', 'Last 30 days']]
+const TIME_SHORT = { all: 'All time', year: 'This year', '3mo': '3 months', '30d': '30 days' }
+const OIL = [['all', 'All oil'], ['house', 'House'], ['sport', 'Sport']]
+const oilChip = o => o === 'all' ? 'All oil' : o === 'house' ? 'House oil' : 'Sport oil'
+const LEGEND = [['X', 'Strikes', 'x'], ['/', 'Spares', 's'], ['–', 'Opens', ''], ['#', 'Strikes to start', ''], ['S', 'Splits', ''], ['S/', 'Converted splits', '']]
+
+// ---------- state ----------
+const mk = () => ({ tf: 'all', oil: 'all', opp: null, open: null, confirm: null, menu: null, sheet: false })
+const S = { state: 'feed', 1: mk(), 2: mk(), 3: mk() }
+
+function inTime(g, tf) {
+  const cutoff = { all: 0, year: new Date('2026-01-01'), '3mo': new Date(TODAY - 90 * 864e5), '30d': new Date(TODAY - 30 * 864e5) }[tf]
+  return g.at >= cutoff
+}
+const matches = (g, f) => inTime(g, f.tf) && (f.oil === 'all' || g.oil === f.oil) && (!f.opp || g.vs?.opp === f.opp)
+const visibleGames = v => S.state === 'none' ? [] : GAMES.filter(g => matches(g, S[v]))
+const activeCount = st => (st.tf !== 'all') + (st.oil !== 'all') + (!!st.opp)
+const oppCount = name => GAMES.filter(g => g.vs?.opp === name).length
+
+function groupByMonth(games) {
+  const months = []
+  games.forEach(g => {
+    const mk2 = monthLabel(g.at), dk = g.at.toDateString()
+    let m = months.find(x => x.label === mk2)
+    if (!m) months.push(m = { label: mk2, days: [] })
+    let d = m.days.find(x => x.key === dk)
+    if (!d) m.days.push(d = { key: dk, date: g.at, games: [] })
+    d.games.push(g)
+  })
+  return months
+}
+
+// ---------- pieces ----------
+// ?perfect=999 forces the perfect-game count, to check the Best card at large counts
+const PERFECT_OVERRIDE = new URLSearchParams(location.search).has('perfect') ? +new URLSearchParams(location.search).get('perfect') : null
+function ribbon(games) {
+  const all = sumStats(games)
+  const perfect = PERFECT_OVERRIDE ?? all.perfect
+  const bestLabel = `Best${perfect > 1 ? `<span class="perf" title="${perfect} perfect games" aria-label="${perfect} perfect games">${STAR}${perfect}</span>` : ''}`
+  const items = [['Games', fmt(games.length), ''], ['Average', all.avg, ''], [bestLabel, all.hi, all.hi === 300 ? 'gold' : ''], ['Strikes', fmt(all.strikes), '']]
+  return `<div class="ribbon">${items.map(([k, val, c]) => `<div><div class="v ${c}">${val}</div><div class="k">${k}</div></div>`).join('')}</div>`
+}
+function dayHeader(d) {
+  const s = sumStats(d.games)
+  return `<div class="dayhead">
+    <div class="t"><h3>${dayLabel(d.date)}</h3><span class="count">${d.games.length} ${d.games.length === 1 ? 'game' : 'games'}</span></div>
+    <div class="band">
+      <div class="avg"><div class="v">${s.avg}</div><div class="k">DAY AVG</div></div>
+      <div class="hilo"><div><span class="k hi">HI</span><span class="v">${s.hi}</span></div><div><span class="k">LO</span><span class="v">${s.lo}</span></div></div>
+      <div class="bits">${BITS.map(([k, key, c]) => `<div><span class="k" style="color:${c}">${k}</span><span class="v">${s[key]}</span></div>`).join('')}</div>
+    </div>
+  </div>`
+}
+function openPanel(v, g) {
+  const del = S[v].confirm === g.id
+    ? `<button class="btn danger" data-del="${g.id}">Delete game</button><button class="btn line" data-cancel>Cancel</button>`
+    : `<button class="btn line">${icon('edit')}Edit game</button><button class="btn quiet" data-del="${g.id}" aria-label="Delete game" title="Delete game">${icon('trash')}</button>`
+  const strip = `<div class="strip">${BITS.map(([k, key, c]) => `<div><div class="k" style="color:${c}">${k}</div><div class="v">${g.stats[key]}</div></div>`).join('')}</div>`
+  return `<div class="open" data-stop>${fullGrid(g)}${strip}<div class="actions">${del}</div></div>`
+}
+function card(v, g) {
+  const l = ledger(g), m2 = meta(g), open = S[v].open === g.id
+  return `<div class="card" role="button" tabindex="0" data-g="${g.id}" aria-expanded="${open}">
+    <div class="top">
+      <div><div class="score num ${scoreClass(g)}">${g.total}</div><div class="time">${timeStr(g.at)}</div></div>
+      <div style="min-width:0">
+        <div class="ledger"><span class="what ${l ? l.cls : ''}">${l ? esc(l.text) : ''}</span><span class="meta">${m2}</span><span class="chev">${icon('chev')}</span></div>
+        ${marks(g)}
+      </div>
+    </div>
+    ${open ? openPanel(v, g) : ''}
+  </div>`
+}
+const optRow = (attr, val, label, selected, extra = '', lead = '') =>
+  `<button class="opt" role="option" aria-selected="${selected}" ${attr}="${val}">${lead}<span>${esc(label)}</span>${selected ? `<span class="n">${icon('check', 14, 2.5)}</span>` : extra}</button>`
+const oppLead = o => `<span class="av" style="background:${o.color}">${o.name[0]}</span>`
+const anyLead = `<span class="av" style="background:var(--elevated);color:var(--sub)">${icon('people', 13)}</span>`
+const timeList = st => TIME.map(([k, l]) => optRow('data-set-tf', k, l, st.tf === k)).join('')
+const oilList = st => OIL.map(([k, l]) => optRow('data-set-oil', k, l, st.oil === k)).join('')
+const oppList = st => optRow('data-set-opp', '', 'Anyone', !st.opp, '', anyLead) +
+  OPPONENTS.map(o => optRow('data-set-opp', o.name, o.name, st.opp === o.name, `<span class="n">${oppCount(o.name)}</span>`, oppLead(o))).join('')
+const pills = (attr, list, cur) => `<div class="pills">${list.map(([k, l]) => `<button ${attr}="${k}" aria-pressed="${cur === k}">${l === 'Last 3 months' ? '3 months' : l === 'Last 30 days' ? '30 days' : l}</button>`).join('')}</div>`
+
+function monthRow(v, label, isFirst) {
+  const st = S[v]
+  const tools = isFirst ? `<div class="tools">
+      <div><button class="iconbtn" data-menu="jump" aria-label="Jump to month" title="Jump to month" aria-expanded="${st.menu === 'jump'}">${icon('cal')}</button>
+        ${st.menu === 'jump' ? `<div class="pop r">${['December 2026', 'November 2026', 'October 2026', 'September 2026'].map(m => `<button class="opt">${m}</button>`).join('')}</div>` : ''}</div>
+      <div><button class="iconbtn" data-menu="legend" aria-label="Symbol legend" title="Symbol legend" aria-expanded="${st.menu === 'legend'}">?</button>
+        ${st.menu === 'legend' ? `<div class="pop r legend">${LEGEND.map(([k, l, c]) => `<div><b class="${c}">${k}</b><span>${l}</span></div>`).join('')}</div>` : ''}</div>
+    </div>` : ''
+  return `<div class="month"><span>${label}</span><span class="rule"></span>${tools}</div>`
+}
+
+function feed(v, games) {
+  if (S.state === 'loading') {
+    return `<div class="ribbon">${[0, 1, 2, 3].map(() => `<div><div class="sk" style="height:22px;width:36px"></div><div class="sk" style="height:11px;width:44px;margin-top:6px"></div></div>`).join('')}</div>
+      <div class="month"><span class="sk" style="height:12px;width:96px"></span></div>
+      <div class="sk" style="height:20px;width:120px;margin-bottom:8px"></div><div class="sk" style="height:64px;border-radius:12px;margin-bottom:12px"></div>
+      ${[0, 1, 2].map(() => `<div class="card" style="margin-bottom:8px;cursor:default"><div class="top"><div><div class="sk" style="height:36px;width:60px"></div><div class="sk" style="height:12px;width:48px;margin-top:8px"></div></div><div><div class="sk" style="height:14px;width:60%;margin-bottom:8px"></div><div class="sk" style="height:42px;border-radius:6px"></div></div></div></div>`).join('')}`
+  }
+  if (S.state === 'none') return `<div class="empty"><h3>No games yet</h3><p>Take a photo of the lane screen and the scores fill in for you.</p><button class="btn fill">${icon('plus')}Upload a scorecard</button></div>`
+  if (!games.length) return `<div class="empty"><h3>No games match these filters</h3><p>${esc(describe(S[v]))}</p><button class="btn line" style="flex:none" data-clear>Clear filters</button></div>`
+  return ribbon(games) + groupByMonth(games).map((m, mi) => monthRow(v, m.label, mi === 0) + m.days.map(d =>
+    `<section class="day">${dayHeader(d)}<div class="games">${d.games.map(g => card(v, g)).join('')}</div></section>`
+  ).join('')).join('')
+}
+function describe(st) {
+  return [st.tf !== 'all' && TIME.find(t => t[0] === st.tf)[1], st.oil !== 'all' && oilChip(st.oil), st.opp && `against ${st.opp}`].filter(Boolean).join(', ')
+}
+
+// ---------- the three versions ----------
+function appbar(right) {
+  return `<div class="appbar">
+    <button aria-label="Open menu" style="color:var(--sub);justify-self:start">${icon('menu', 20)}</button>
+    <div class="ttl">My Games</div>
+    <div class="right">${right}<span class="me">A</span></div>
+  </div>`
+}
+const fab = `<button class="fab" aria-label="Upload game">${icon('plus', 24, 2.5)}</button>`
+
+// Short labels for what's set, always time, oil, opponent
+function activeLabels(st) {
+  return [st.tf !== 'all' && TIME_SHORT[st.tf], st.oil !== 'all' && oilChip(st.oil), st.opp && `vs ${first(st.opp)}`].filter(Boolean)
+}
+
+function renderF(v, mode) {
+  const st = S[v], games = visibleGames(v), n = activeCount(st), labels = activeLabels(st)
+  const phone = document.getElementById('phone' + v)
+  let bar
+  if (mode === 'title') {
+    // 2a: what's set sits under the page title; the button is just the icon with a count
+    const btn = `<button class="fbtn icon-only ${n ? 'on' : ''}" data-sheet aria-label="Filters${n ? `, ${n} set` : ''}">${icon('sliders')}${n ? `<span class="badge dot">${n}</span>` : ''}</button>`
+    bar = `<div class="appbar">
+      <button aria-label="Open menu" style="color:var(--sub);justify-self:start">${icon('menu', 20)}</button>
+      ${n ? `<button class="ttlbtn" data-sheet aria-label="Filters: ${esc(labels.join(', '))}"><span class="ttl">My Games</span><span class="sub">${esc(labels.join(', '))}</span></button>` : '<div class="ttl">My Games</div>'}
+      <div class="right">${btn}<span class="me">A</span></div>
+    </div>`
+  } else {
+    // 2b: the button names what's set
+    const text = !n ? 'Filter' : labels.length === 1 ? labels[0] : `${labels[0]} +${labels.length - 1}`
+    const btn = `<button class="fbtn named ${n ? 'on' : ''}" data-sheet aria-label="Filters${n ? `: ${esc(labels.join(', '))}` : ''}">${icon('sliders')}<span>${esc(text)}</span></button>`
+    bar = `<div class="appbar left">
+      <button aria-label="Open menu" style="color:var(--sub)">${icon('menu', 20)}</button>
+      <div class="ttl">My Games</div>
+      <div class="right">${btn}<span class="me">A</span></div>
+    </div>`
+  }
+  const count = GAMES.filter(g => matches(g, st)).length
+  const sheet = st.sheet ? `<div class="scrim" data-close></div>
+    <div class="sheet" role="dialog" aria-label="Filters">
+      <div class="grab"></div>
+      <div class="hd"><h3>Filters</h3><button class="iconbtn" data-close aria-label="Close" aria-expanded="false">${icon('close')}</button></div>
+      <div class="body">
+        <h4>Time</h4>${pills('data-set-tf', TIME, st.tf)}
+        <h4>Oil</h4>${pills('data-set-oil', OIL, st.oil)}
+        <h4>Opponent</h4><div role="listbox" style="margin:0 -8px">${oppList(st)}</div>
+      </div>
+      <div class="ft"><button class="btn ghost" data-clear ${n ? '' : 'disabled style="opacity:.4"'}>Clear all</button><button class="btn fill" data-close>Show ${count} ${count === 1 ? 'game' : 'games'}</button></div>
+    </div>` : ''
+  phone.style.setProperty('--ctl', '0px')
+  phone.innerHTML = bar + `<div class="scroll"><div style="height:12px"></div>${feed(v, games)}</div>` + fab + sheet
+}
+
+const renders = { 1: () => renderF(1, 'title'), 2: () => renderF(2, 'button') }
+const renderAll = () => renders[1]()
+
+// ---------- events ----------
+function onPhoneClick(v, e) {
+  const st = S[v], t = e.target, r = renders[v]
+  const set = (k, val, close) => { st[k] = val; st.open = null; if (close) st.menu = null; r() }
+  const m = t.closest('[data-menu]')
+  if (m) { st.menu = st.menu === m.dataset.menu ? null : m.dataset.menu; return r() }
+  const a = t.closest('[data-set-tf]'); if (a) return set('tf', a.dataset.setTf, v !== 2)
+  const b = t.closest('[data-set-oil]'); if (b) return set('oil', b.dataset.setOil, v === 1)
+  const c = t.closest('[data-set-opp]'); if (c) return set('opp', c.dataset.setOpp || null, v !== 2)
+  if (t.closest('[data-sheet]')) { st.sheet = true; st.menu = null; return r() }
+  if (t.closest('[data-close]')) { st.sheet = false; return r() }
+  const u = t.closest('[data-unset]'); if (u) return set(u.dataset.unset, u.dataset.unset === 'opp' ? null : 'all')
+  if (t.closest('[data-clear]')) { Object.assign(st, { tf: 'all', oil: 'all', opp: null, open: null }); return r() }
+  if (st.menu && !t.closest('.pop')) { st.menu = null; r(); if (!t.closest('[data-g]')) return }
+  const del = t.closest('[data-del]')
+  if (del) {
+    const id = +del.dataset.del
+    if (st.confirm !== id) { st.confirm = id; return r() }
+    st.confirm = null; st.open = null
+    const i = GAMES.findIndex(g => g.id === id); if (i >= 0) GAMES.splice(i, 1)
+    return renderAll()
+  }
+  if (t.closest('[data-cancel]')) { st.confirm = null; return r() }
+  if (t.closest('[data-stop]')) return
+  const g = t.closest('[data-g]')
+  if (g) { const id = +g.dataset.g; st.open = st.open === id ? null : id; st.confirm = null; r() }
+}
+for (const v of [1]) {
+  const el = document.getElementById('phone' + v)
+  el.addEventListener('click', e => onPhoneClick(v, e))
+  el.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-g]')) { e.preventDefault(); onPhoneClick(v, e) }
+    if (e.key === 'Escape') { S[v].menu = null; S[v].sheet = false; renders[v]() }
+  })
+}
+function seg(id, fn) {
+  document.getElementById(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return
+    document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', x === b))
+    fn(b.dataset.v)
+  })
+}
+seg('theme', v => document.body.classList.toggle('theme-cosmic', v === 'cosmic'))
+seg('state', v => { S.state = v; renderAll() })
+renderAll()
+</script>
+</body>
+</html>
