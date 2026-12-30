@@ -581,7 +581,7 @@ export function EditableFrameGrid({ frames, onChange }) {
   function focusBall(fi, ballIdx) {
     requestAnimationFrame(() => {
       const input = containerRef.current?.querySelector(`[data-ball-fi="${fi}"][data-ball-bidx="${ballIdx}"]:not([disabled])`)
-      input?.focus()
+      input?.focus({ preventScroll: true })
     })
   }
 
@@ -591,7 +591,7 @@ export function EditableFrameGrid({ frames, onChange }) {
     const inputs = Array.from(containerRef.current?.querySelectorAll('[data-ball-input]:not([disabled])') ?? [])
     const currentEl = containerRef.current?.querySelector(`[data-ball-fi="${fi}"][data-ball-bidx="${ballIdx}"]:not([disabled])`)
     const idx = currentEl ? inputs.indexOf(currentEl) : -1
-    if (idx > 0) inputs[idx - 1].focus()
+    if (idx > 0) inputs[idx - 1].focus({ preventScroll: true })
   }
 
   function handleKeypadNext() {
@@ -600,7 +600,7 @@ export function EditableFrameGrid({ frames, onChange }) {
     const inputs = Array.from(containerRef.current?.querySelectorAll('[data-ball-input]:not([disabled])') ?? [])
     const currentEl = containerRef.current?.querySelector(`[data-ball-fi="${fi}"][data-ball-bidx="${ballIdx}"]:not([disabled])`)
     const idx = currentEl ? inputs.indexOf(currentEl) : -1
-    if (idx >= 0 && idx < inputs.length - 1) inputs[idx + 1].focus()
+    if (idx >= 0 && idx < inputs.length - 1) inputs[idx + 1].focus({ preventScroll: true })
   }
 
   const isSplit = focusedBall ? (frames[focusedBall.fi]?.split ?? false) : false
