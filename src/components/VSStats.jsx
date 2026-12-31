@@ -13,6 +13,7 @@ import {
   VSSummaryRibbon, FrameLeadCard, WinLossCard, OpponentLeaderboard,
   OpponentTimelineCard, NetRecordCard, H2HTableCard,
 } from './stats/VSStatsDesktopCards'
+import { MarginByScoreCard, ScorePairHeatmapCard, OpponentRangeCard } from './stats/VSScoreCharts'
 import {
   ComposedChart, BarChart, ScatterChart,
   Line, Bar, Scatter, Cell, ReferenceLine,
@@ -181,7 +182,8 @@ export default function VSStats({ session, timeFilter = 'all', oilFilter, oppone
     [filtered]
   )
 
-  const scatterPoints = useMemo(() => filtered.map(m => ({
+  const scatterPoints = useMemo(() => filtered.map((m, i) => ({
+    id: m.id ?? i,
     x: m.myGame?.total_score ?? 0,
     y: m.theirGame?.total_score ?? 0,
     result: m.result,
@@ -399,6 +401,11 @@ export default function VSStats({ session, timeFilter = 'all', oilFilter, oppone
               </ScatterChart>
             </ResponsiveContainer>
           </ChartCard>
+
+          {/* Charts 3a–3c — the same score pairs summarized so they stay readable at high volume */}
+          <MarginByScoreCard points={scatterPoints} bucketSize={bucketSize} colors={colors} />
+          <ScorePairHeatmapCard points={scatterPoints} bucketSize={bucketSize} />
+          <OpponentRangeCard points={scatterPoints} bucketSize={bucketSize} colors={colors} />
 
           {/* Chart 4 — Rolling Win% Momentum */}
           <ChartCard title="ROLLING 10-MATCH WIN%">
